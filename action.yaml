@@ -31,4 +31,4 @@ action: submit
 gpus: 1
 test: false
 milestone: none
-notes: "First end-to-end run: install deps, run direct baseline, train the physics-informed HG-ratio CNN on scaled synthetic data, evaluate scores."
+notes: "Retry after fixing the HG-ratio target collapse: train with the paper-scale 200k synthetic images for 7 epochs, then evaluate and compare."
