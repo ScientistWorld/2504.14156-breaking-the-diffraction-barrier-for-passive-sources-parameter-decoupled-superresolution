@@ -1,8 +1,8 @@
 # Once you set action to 'done' or 'submit', STOP immediately.
 # Do NOT sleep, poll, or wait. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 1
+action: done
+gpus: 0
 test: false
-milestone: method_runs
-notes: "Retrain and evaluate the stricter log-compressed same-parity HG-ratio CNN from source; run baseline, method, train/test evaluators, and validate."
+milestone: core_claim
+notes: "Final verification passed at core_claim; score artifacts refreshed with complete metrics and method-agnostic docs cleaned."

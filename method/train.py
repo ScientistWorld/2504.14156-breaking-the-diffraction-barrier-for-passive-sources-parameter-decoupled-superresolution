@@ -70,7 +70,7 @@ def main() -> None:
             yb = yb.to(device)
             sb = sb.to(device)
             pred = model(xb)
-            per_sample_loss = torch.nn.functional.smooth_l1_loss(pred, yb, reduction="none").mean(dim=1)
+            per_sample_loss = torch.nn.functional.smooth_l1_loss(pred[:, 1:], yb[:, 1:], reduction="none").mean(dim=1)
             # The superresolution claim lives at sub-diffraction separations,
             # so keep those examples visible in the six-ratio regression loss.
             small_sep_weight = 1.0 + 2.0 * (1.0 - torch.clamp(sb / 0.5, min=0.0, max=1.0))

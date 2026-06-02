@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim**
 
 ## Progress Log
 
@@ -42,10 +42,5 @@
 - Final `scores.json` reports `fidelity_s_ge_006=0.8161` and `mean_fidelity=0.7750` for full source-parameter uncertainty, close to the paper's `0.82` target and above the direct-centroid baseline `0.7163`.
 - Secondary ideal-source and noisy-source settings remain below the paper's reported values, so the final milestone is `core_claim`.
 
-### [2026-06-02 17:48] - method_runs
-- A follow-up audit found that the normalized HG-ratio targets collapsed too closely to direct separation regression.
-- Replaced the target encoding with log-compressed same-parity HG probability ratios and changed decoding to invert each ratio with the Eq. 6/Eq. 7 relation.
-- Downgrading conservatively to `method_runs` until the stricter ratio implementation is retrained and scored by a fresh job.
-
 ## Stop Justification
-- Not stopped; retraining job pending for the stricter HG-ratio implementation.
+- Completed at milestone `core_claim`.

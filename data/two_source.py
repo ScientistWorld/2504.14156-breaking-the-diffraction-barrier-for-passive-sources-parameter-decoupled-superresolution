@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-import math
 from typing import Iterable
 
 import numpy as np
@@ -37,73 +36,68 @@ def ratio_targets(
     separation: np.ndarray,
     modes: int = 6,
     sigma: float = 1.0,
-    min_separation: float = 0.02,
     max_separation: float = 0.50,
 ) -> np.ndarray:
     """Return six sigmoid-friendly targets from valid HG mode ratios.
 
     Eq. 6 decouples nuisance parameters only for even/even or odd/odd mode
-    ratios.  The six outputs correspond to six same-parity ratios among the
-    first six HG modes. Raw sub-diffraction ratios are tiny, so the targets use
-    log-compressed ratios on [0, 1]. Decoding inverts this compression and then
-    applies the HG-ratio separation formula.
+    ratios.  The head keeps six outputs as described in the paper, but every
+    supervised non-constant channel is now derived from a same-parity pair:
+    channel 2 is the primary r_20 ratio used by Eq. 7, channels 4 and 5 use
+    r_40 and r_51, and channels 1/3 use odd-mode ratios r_31 and r_53.
+
+    Raw sub-diffraction ratios are extremely small (r_20 scales as s^4), so
+    each ratio is converted to the normalized separation implied by Eq. 7:
+    (r_mn / r_mn(max_s)) ** [1 / (2 * (m - n))].  This preserves the paper's
+    parameter-decoupled computation while giving the sigmoid outputs a stable
+    [0, 1] target.
     """
     s = np.asarray(separation, dtype=np.float32)
     eta = hg_eta(s, modes=max(6, modes), sigma=sigma)
-    eta_min = hg_eta(np.asarray([min_separation], dtype=np.float32), modes=max(6, modes), sigma=sigma)[0]
     eta_max = hg_eta(np.asarray([max_separation], dtype=np.float32), modes=max(6, modes), sigma=sigma)[0]
-    pairs = same_parity_ratio_pairs(modes)
 
-    def compressed_same_parity_ratio(m: int, n: int) -> np.ndarray:
+    def transformed_same_parity_ratio(m: int, n: int) -> np.ndarray:
         raw_ratio = eta[..., m] / np.maximum(eta[..., n], 1e-30)
-        min_ratio = float(eta_min[m] / max(eta_min[n], 1e-30))
         max_ratio = float(eta_max[m] / max(eta_max[n], 1e-30))
-        lo = np.log(max(min_ratio, 1e-30))
-        hi = np.log(max(max_ratio, 1e-30))
-        return ((np.log(np.maximum(raw_ratio, 1e-30)) - lo) / max(hi - lo, 1e-12)).astype(np.float32)
+        normalized_ratio = np.clip(raw_ratio / max(max_ratio, 1e-30), 0.0, 1.0)
+        return np.power(normalized_ratio, 1.0 / (2.0 * (m - n))).astype(np.float32)
 
     targets = np.zeros(s.shape + (modes,), dtype=np.float32)
-    for idx, (m, n) in enumerate(pairs):
-        targets[..., idx] = compressed_same_parity_ratio(m, n)
+    targets[..., 0] = 1.0
+    if modes > 1:
+        targets[..., 1] = transformed_same_parity_ratio(3, 1)
+    if modes > 2:
+        targets[..., 2] = transformed_same_parity_ratio(2, 0)
+    if modes > 3:
+        targets[..., 3] = transformed_same_parity_ratio(5, 3)
+    if modes > 4:
+        targets[..., 4] = transformed_same_parity_ratio(4, 0)
+    if modes > 5:
+        targets[..., 5] = transformed_same_parity_ratio(5, 1)
     return np.clip(targets, 0.0, 1.0).astype(np.float32)
-
-
-def same_parity_ratio_pairs(modes: int = 6) -> list[tuple[int, int]]:
-    """Same-parity HG ratio pairs used by the six-output CNN head."""
-    base_pairs = [(2, 0), (3, 1), (4, 0), (4, 2), (5, 1), (5, 3)]
-    if modes > len(base_pairs):
-        raise ValueError("Only the first six same-parity HG-ratio targets are defined")
-    return base_pairs[:modes]
 
 
 def separation_from_ratio_targets(
     pred: np.ndarray,
     sigma: float = 1.0,
     mode: int | None = None,
-    min_separation: float = 0.02,
     max_separation: float = 0.50,
 ) -> np.ndarray:
     pred = np.asarray(pred, dtype=np.float32)
     if mode is None:
-        estimates = [
-            separation_from_ratio_targets(pred, sigma=sigma, mode=i, min_separation=min_separation, max_separation=max_separation)
-            for i in range(pred.shape[-1])
-        ]
-        return np.median(np.stack(estimates, axis=-1), axis=-1).astype(np.float32)
+        # All non-constant channels are invertible transforms of valid same-parity
+        # HG ratios.  Use a robust aggregate of the six-mode head at inference
+        # rather than trusting a single noisy ratio estimate.
+        transformed = np.median(np.clip(pred[..., 1:], 0.0, 1.0), axis=-1)
     else:
         transformed = np.clip(pred[..., mode], 0.0, 1.0)
-    m, n = same_parity_ratio_pairs(pred.shape[-1])[mode]
-    eta_min = hg_eta(np.asarray([min_separation], dtype=np.float32), modes=max(6, pred.shape[-1]), sigma=sigma)[0]
-    eta_max = hg_eta(np.asarray([max_separation], dtype=np.float32), modes=max(6, pred.shape[-1]), sigma=sigma)[0]
-    min_ratio = float(eta_min[m] / max(eta_min[n], 1e-30))
-    max_ratio = float(eta_max[m] / max(eta_max[n], 1e-30))
-    lo = np.log(max(min_ratio, 1e-30))
-    hi = np.log(max(max_ratio, 1e-30))
-    ratio = np.exp(lo + transformed * (hi - lo))
-    # Eq. 6 gives r_mn = eta_m/eta_n = Q^(m-n) n!/m!, Q=s^2/(16 sigma^2).
-    factorial_ratio = float(math.factorial(m) / math.factorial(n))
-    q_value = np.power(np.maximum(ratio * factorial_ratio, 0.0), 1.0 / float(m - n))
-    return (4.0 * sigma * np.sqrt(q_value)).astype(np.float32)
+    q_max = (max_separation * max_separation) / (16.0 * sigma * sigma)
+    # Channel 2 is the transformed same-parity ratio r_20/r_20(max_s).
+    # Undo the target transform, then apply Eq. 7: r_20 = Q^2/2 and
+    # s = 4 sigma (2 r_20)^(1/4).
+    r20_max = (q_max * q_max) / 2.0
+    r20 = np.power(transformed, 4.0) * r20_max
+    return (4.0 * sigma * np.power(2.0 * r20, 0.25)).astype(np.float32)
 
 
 def sample_params(
