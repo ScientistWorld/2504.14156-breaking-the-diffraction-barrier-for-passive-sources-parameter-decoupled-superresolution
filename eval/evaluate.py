@@ -21,18 +21,58 @@ def fidelity(pred: np.ndarray, true: np.ndarray) -> np.ndarray:
     return 1.0 - np.abs(pred - true) / np.maximum(pred + true, 1e-8)
 
 
+def fidelity_summary(
+    pred: np.ndarray,
+    labels: dict[str, np.ndarray],
+    include_low_s: bool,
+    include_nuisance_quadrants: bool,
+) -> dict[str, float]:
+    true = labels["true_s"]
+    f = fidelity(pred, true)
+    abs_error = np.abs(pred - true)
+    mask006 = true >= 0.06
+    low_mask = true < 0.06
+
+    summary = {
+        "mean_fidelity": float(np.mean(f)),
+        "fidelity_s_ge_006": float(np.mean(f[mask006])) if np.any(mask006) else float(np.mean(f)),
+        "p90_abs_error": float(np.quantile(abs_error, 0.90)),
+    }
+
+    if include_low_s:
+        summary["low_s_fidelity"] = float(np.mean(f[low_mask])) if np.any(low_mask) else float(np.mean(f))
+
+    if include_nuisance_quadrants:
+        gamma = labels["gamma_abs"]
+        balance = labels["balance"]
+        gamma_hi = gamma >= np.median(gamma)
+        balance_hi = balance >= np.median(balance)
+        quadrant_scores = []
+        for g_state in (False, True):
+            for b_state in (False, True):
+                mask = (gamma_hi == g_state) & (balance_hi == b_state)
+                if np.any(mask):
+                    quadrant_scores.append(float(np.mean(f[mask])))
+        summary["worst_nuisance_quadrant_fidelity"] = float(min(quadrant_scores))
+
+    return summary
+
+
 def score_file(path: Path) -> dict[str, dict[str, float]]:
     data = np.load(path)
     out: dict[str, dict[str, float]] = {}
     for prefix, exp_name in EXPERIMENT_MAP.items():
-        true = labels_for_config(prefix)["true_s"]
+        labels = labels_for_config(prefix)
+        true = labels["true_s"]
         pred = np.clip(data[f"{prefix}_pred_s"], 0.0, 2.0)
-        f = fidelity(pred, true)
-        mask006 = true >= 0.06
-        out[exp_name] = {
-            "mean_fidelity": float(np.mean(f)),
-            "fidelity_s_ge_006": float(np.mean(f[mask006])) if np.any(mask006) else float(np.mean(f)),
-        }
+        if len(pred) != len(true):
+            raise ValueError(f"{path}:{prefix}_pred_s has {len(pred)} predictions, expected {len(true)}")
+        out[exp_name] = fidelity_summary(
+            pred,
+            labels,
+            include_low_s=(prefix != "noise_robust_s010"),
+            include_nuisance_quadrants=(prefix == "full_parameter_uncertainty"),
+        )
     return out
 
 

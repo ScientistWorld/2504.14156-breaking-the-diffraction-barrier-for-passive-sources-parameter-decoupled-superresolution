@@ -1,8 +1,8 @@
 # Once you set action to 'done' or 'submit', STOP immediately.
 # Do NOT sleep, poll, or wait. The system reads this file
 # only after your turn ends.
-action: done
+action: submit
 gpus: 0
-test: false
+test: true
 milestone: core_claim
-notes: "Packaged scripts now resolve the repository root from their own location; no external downloads are required because data is generated procedurally."
+notes: "CPU container smoke test after patching eval/evaluate.py to compute the complete target metric set in scores.json and baseline_scores.json."
