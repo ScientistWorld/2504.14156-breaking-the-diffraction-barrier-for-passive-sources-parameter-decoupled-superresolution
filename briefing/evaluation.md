@@ -1,7 +1,5 @@
 # Evaluation
 
-How success is measured. Describe only the metrics, targets, and evaluation procedure — do NOT describe the paper's method or how they achieved these results. Think of this as a general evaluation protocal for other scientists trying to solve the same problem, where they should not see this paper's solution.
-
 ## Metrics
 
 The primary metric is normalized separation fidelity:
@@ -14,7 +12,7 @@ Higher is better and 1.0 is perfect. Official scored metrics are the mean fideli
 
 The direct-imaging baseline estimates separation from the second moment of the image intensity distribution. The target system should substantially outperform this baseline under nuisance parameter variation.
 
-Paper targets used in `scoring/reference.json` include fidelity above 0.82 for `s >= 0.06 sigma` with randomized source parameters, about 0.90 fidelity in simpler synthetic settings, and about 0.90 fidelity at `s=0.1 sigma` under substantial pixel brightness corruption or loss.
+Reference targets in `scoring/reference.json` include fidelity above 0.82 for `s >= 0.06 sigma` with randomized source parameters, about 0.90 fidelity in simpler synthetic settings, and about 0.90 fidelity at `s=0.1 sigma` under substantial pixel brightness corruption or loss.
 
 ## Evaluation Protocol
 

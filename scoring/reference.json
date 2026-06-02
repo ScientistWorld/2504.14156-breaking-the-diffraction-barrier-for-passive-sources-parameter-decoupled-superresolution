@@ -1,7 +1,7 @@
 {
   "experiments": {
     "synthetic_full_parameter_uncertainty": {
-      "description": "Computer-generated two-source images with unknown separation, coherence, balance, and phase; central parameter-decoupling robustness result from Figure 2(d).",
+      "description": "Computer-generated two-source images with unknown separation, coherence, balance, and phase; central robustness result from Figure 2(d).",
       "weight": 0.5,
       "primary_metric": "fidelity_s_ge_006",
       "metrics": {
@@ -23,7 +23,7 @@
         "worst_nuisance_quadrant_fidelity": {
           "higher_is_better": true,
           "coefficient": 0.6,
-          "description": "Worst fidelity across coherence and brightness-balance quadrants, probing the parameter-decoupling claim."
+          "description": "Worst fidelity across coherence and brightness-balance quadrants, probing robustness to nuisance variation."
         },
         "p90_abs_error": {
           "higher_is_better": false,
