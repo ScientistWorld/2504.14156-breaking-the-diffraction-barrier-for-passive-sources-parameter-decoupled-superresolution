@@ -8,7 +8,9 @@
 
 set -e
 
-cd /home/user
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+cd "$REPO_ROOT"
 
 TRAIN_SAMPLES="${TRAIN_SAMPLES:-200000}"
 VAL_SAMPLES="${VAL_SAMPLES:-5000}"
