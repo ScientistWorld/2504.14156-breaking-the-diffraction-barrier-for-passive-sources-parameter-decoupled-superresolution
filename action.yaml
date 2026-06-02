@@ -31,4 +31,4 @@ action: submit
 gpus: 1
 test: false
 milestone: none
-notes: "Retry after fixing the HG-ratio target collapse: train with the paper-scale 200k synthetic images for 7 epochs, then evaluate and compare."
+notes: "Retry after normalizing the Eq. 7 HG-ratio inversion targets to the full sigmoid range; train 200k synthetic images for 7 epochs and evaluate."
