@@ -43,4 +43,4 @@
 - Secondary ideal-source and noisy-source settings remain below the paper's reported values, so the final milestone is `core_claim`.
 
 ## Stop Justification
-- Stopped at `core_claim`. The central scaled synthetic claim is reproduced with a faithful HG-ratio implementation, while additional secondary claims remain below the paper's targets after targeted attempts.
+- Completed at milestone `core_claim`.
