@@ -15,5 +15,5 @@ cd /home/user
 
 python validate.py --reference-only
 bash scripts/baseline.sh
-TRAIN_SAMPLES="${TRAIN_SAMPLES:-50000}" VAL_SAMPLES="${VAL_SAMPLES:-5000}" EPOCHS="${EPOCHS:-7}" bash scripts/method.sh
+TRAIN_SAMPLES="${TRAIN_SAMPLES:-200000}" VAL_SAMPLES="${VAL_SAMPLES:-5000}" EPOCHS="${EPOCHS:-7}" bash scripts/method.sh
 python validate.py --compare

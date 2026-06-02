@@ -16,7 +16,7 @@ from method.model import PhysicsInformedCNN
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser()
-    p.add_argument("--train-samples", type=int, default=50000)
+    p.add_argument("--train-samples", type=int, default=200000)
     p.add_argument("--val-samples", type=int, default=5000)
     p.add_argument("--epochs", type=int, default=7)
     p.add_argument("--batch-size", type=int, default=256)
@@ -85,6 +85,9 @@ def evaluate_arrays(model: PhysicsInformedCNN, data: dict[str, np.ndarray], devi
         "val_fidelity_mean": float(np.mean(fidelity)),
         "val_fidelity_s_ge_006": float(np.mean(fidelity[s_true >= 0.06])),
         "val_mae": float(np.mean(np.abs(s_pred - s_true))),
+        "pred_s_mean": float(np.mean(s_pred)),
+        "pred_s_min": float(np.min(s_pred)),
+        "pred_s_max": float(np.max(s_pred)),
     }
 
 
@@ -115,4 +118,3 @@ def write_predictions(model: PhysicsInformedCNN, out_path: str, pixels: int, dev
 
 if __name__ == "__main__":
     main()
-

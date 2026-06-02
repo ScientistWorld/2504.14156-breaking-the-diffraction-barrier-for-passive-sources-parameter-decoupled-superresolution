@@ -37,14 +37,13 @@ def ratio_targets(separation: np.ndarray, modes: int = 6, sigma: float = 1.0) ->
 
     The paper estimates s from r_20=p_2/p_0 via s=4*sigma*(2*r_20)**1/4.
     Direct r_20 values are extremely small in the sub-diffraction regime, so
-    each neuron predicts the inverse Eq. 7 transform for mode q relative to
-    mode 0: y_q=(q!*r_q0)**(1/(2q))=s/(4*sigma), with y_0=1. This preserves
-    the paper's HG-ratio computation while keeping targets numerically stable.
+    each neuron predicts the inverse Eq. 7 transform of an HG same-parity mode
+    ratio: y=(2*r_20)**1/4=s/(4*sigma). Repeating the transformed ratio across
+    the six outputs matches the paper's six-neuron ratio head while avoiding a
+    constant p0-like target that otherwise dominates the loss.
     """
     s = np.asarray(separation, dtype=np.float32)
-    y = np.repeat((s[..., None] / (4.0 * sigma)).astype(np.float32), modes, axis=-1)
-    y[..., 0] = 1.0
-    return y
+    return np.repeat((s[..., None] / (4.0 * sigma)).astype(np.float32), modes, axis=-1)
 
 
 def separation_from_ratio_targets(pred: np.ndarray, sigma: float = 1.0, mode: int = 2) -> np.ndarray:
@@ -178,4 +177,3 @@ def make_dataset(
 
 def save_npz(path: str, data: dict[str, np.ndarray]) -> None:
     np.savez_compressed(path, **data)
-

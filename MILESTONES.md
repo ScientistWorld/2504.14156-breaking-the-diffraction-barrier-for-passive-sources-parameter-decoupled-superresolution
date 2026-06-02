@@ -19,5 +19,9 @@
 - Read the paper and extracted the passive two-source density model, HG mode probabilities, ratio inversion, CNN training description, and reported targets.
 - Implemented the initial procedural data generator, proposed CNN, direct-imaging baseline, evaluator, scripts, and benchmark documentation.
 
+### [2026-06-02 00:00] - none
+- Job `5be49588-d1a` completed end-to-end, but the CNN collapsed to zero separation predictions.
+- Diagnosed this as target/loss imbalance in the six-neuron HG-ratio head and revised the target scaling before resubmission.
+
 ## Stop Justification
 - Not stopped; first compute job is being prepared.

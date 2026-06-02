@@ -7,16 +7,19 @@
 
 ## Results
 
-- No reproduced scores yet. The first submitted job will train and evaluate the method.
+- Job `5be49588-d1a` ran end-to-end, validating the environment and writing scores.
+- Direct-imaging baseline scores showed the evaluator and synthetic data are functional: ideal-source mean fidelity was `0.970`, full-parameter fidelity for `s>=0.06` was `0.716`, and noise-robustness mean fidelity was `0.417`.
+- The first CNN run failed scientifically: predicted separations collapsed to zero, giving `0.000` fidelity for all CNN experiments. This was traced to a loss/target imbalance where a constant output channel dominated the six-neuron ratio head.
 
 ## Remaining
 
-- Run the submitted job, inspect `scoring/scores.json`, and iterate if the method does not clearly beat the direct-imaging baseline and support the full-parameter uncertainty claim.
-- If the first scaled run succeeds, expand toward larger training sample counts or additional robustness settings.
+- Re-run after target scaling fix and verify the CNN beats the direct baseline on the full-parameter and noise robustness settings.
+- If the fixed run succeeds, consider additional robustness settings or a larger validation suite.
 
 ## Issues
 
 - The paper does not specify exact CNN layer counts, filter sizes, optimizer, batch size, or exact six-neuron target encoding. The implementation follows the described architecture family and preserves the HG-ratio computation used to recover separation.
+- First CNN target encoding made the separation-bearing outputs too easy to ignore; the target has been revised so all six outputs carry the stable transformed HG-ratio value.
 
 ## Deviations from Paper
 
@@ -37,5 +40,5 @@
      The test: could someone reading your code identify which algorithm from
      the paper you implemented? If not, you replaced the method. -->
 
-- The paper trained on 200,000 images for 7 epochs. The default first run uses 50,000 images for 7 epochs to validate the pipeline within budget, while keeping the same generation procedure, target equations, and training regime.
+- The first smoke run used 50,000 images for 7 epochs to validate the pipeline. After the failed target scaling was diagnosed, defaults were raised to the paper's 200,000 generated images for 7 epochs.
 - Lab-generated MZ/SLM images are not available; the initial benchmark uses the paper's computer-generated evaluation settings.
