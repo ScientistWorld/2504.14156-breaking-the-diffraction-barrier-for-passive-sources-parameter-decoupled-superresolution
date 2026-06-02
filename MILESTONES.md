@@ -37,5 +37,10 @@
 - The noisy fixed-separation score improved to `0.7148`, but full-parameter `fidelity_s_ge_006` fell to `0.8086`, below the stronger restored core runs.
 - The selector has been changed back to primary-metric selection by default, and a recovery job is being submitted before wrap-up.
 
+### [2026-06-02 17:31] - core_claim
+- Job `8801eaec-fc1` reran the final pipeline with primary-metric checkpoint selection restored.
+- Final `scores.json` reports `fidelity_s_ge_006=0.8161` and `mean_fidelity=0.7750` for full source-parameter uncertainty, close to the paper's `0.82` target and above the direct-centroid baseline `0.7163`.
+- Secondary ideal-source and noisy-source settings remain below the paper's reported values, so the final milestone is `core_claim`.
+
 ## Stop Justification
-- Not stopped. A recovery job is being submitted with primary-metric checkpoint selection restored.
+- Stopped at `core_claim`. The central scaled synthetic claim is reproduced with a faithful HG-ratio implementation, while additional secondary claims remain below the paper's targets after targeted attempts.
