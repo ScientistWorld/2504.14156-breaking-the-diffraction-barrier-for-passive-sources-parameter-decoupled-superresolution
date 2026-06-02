@@ -23,5 +23,9 @@
 - Job `5be49588-d1a` completed end-to-end, but the CNN collapsed to zero separation predictions.
 - Diagnosed this as target/loss imbalance in the six-neuron HG-ratio head and revised the target scaling before resubmission.
 
+### [2026-06-02 00:00] - none
+- Job `81923d00-a53` completed end-to-end at 200,000 training images, but sigmoid outputs still saturated near zero and the CNN did not reproduce the claim.
+- Revised the target encoding again to use the normalized Eq. 7 HG-ratio inversion over the known training separation range.
+
 ## Stop Justification
 - Not stopped; first compute job is being prepared.

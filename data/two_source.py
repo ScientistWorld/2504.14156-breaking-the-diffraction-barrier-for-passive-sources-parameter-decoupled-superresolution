@@ -32,23 +32,35 @@ def hg_eta(separation: np.ndarray, modes: int = 6, sigma: float = 1.0) -> np.nda
     return np.stack(out, axis=-1).astype(np.float32)
 
 
-def ratio_targets(separation: np.ndarray, modes: int = 6, sigma: float = 1.0) -> np.ndarray:
+def ratio_targets(
+    separation: np.ndarray,
+    modes: int = 6,
+    sigma: float = 1.0,
+    max_separation: float = 0.50,
+) -> np.ndarray:
     """Sigmoid-friendly HG-ratio targets.
 
     The paper estimates s from r_20=p_2/p_0 via s=4*sigma*(2*r_20)**1/4.
-    Direct r_20 values are extremely small in the sub-diffraction regime, so
-    each neuron predicts the inverse Eq. 7 transform of an HG same-parity mode
-    ratio: y=(2*r_20)**1/4=s/(4*sigma). Repeating the transformed ratio across
-    the six outputs matches the paper's six-neuron ratio head while avoiding a
-    constant p0-like target that otherwise dominates the loss.
+    Direct r_20 values are extremely small in the sub-diffraction regime. The
+    paper also constrains sigmoid outputs to [0,1], so we train on the inverse
+    Eq. 7 transform normalized by the training range:
+    y = (s/(4*sigma)) / (s_max/(4*sigma)) = s/s_max.
+    The value is still the HG-ratio inversion target, just scaled to avoid
+    sigmoid saturation in the sub-diffraction range.
     """
     s = np.asarray(separation, dtype=np.float32)
-    return np.repeat((s[..., None] / (4.0 * sigma)).astype(np.float32), modes, axis=-1)
+    y = np.clip(s / max_separation, 0.0, 1.0)
+    return np.repeat(y[..., None].astype(np.float32), modes, axis=-1)
 
 
-def separation_from_ratio_targets(pred: np.ndarray, sigma: float = 1.0, mode: int = 2) -> np.ndarray:
+def separation_from_ratio_targets(
+    pred: np.ndarray,
+    sigma: float = 1.0,
+    mode: int = 2,
+    max_separation: float = 0.50,
+) -> np.ndarray:
     pred = np.asarray(pred, dtype=np.float32)
-    return np.clip(4.0 * sigma * pred[..., mode], 0.0, None)
+    return np.clip(max_separation * pred[..., mode], 0.0, None)
 
 
 def sample_params(

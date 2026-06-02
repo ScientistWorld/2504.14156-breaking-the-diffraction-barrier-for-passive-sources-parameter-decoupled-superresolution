@@ -10,16 +10,18 @@
 - Job `5be49588-d1a` ran end-to-end, validating the environment and writing scores.
 - Direct-imaging baseline scores showed the evaluator and synthetic data are functional: ideal-source mean fidelity was `0.970`, full-parameter fidelity for `s>=0.06` was `0.716`, and noise-robustness mean fidelity was `0.417`.
 - The first CNN run failed scientifically: predicted separations collapsed to zero, giving `0.000` fidelity for all CNN experiments. This was traced to a loss/target imbalance where a constant output channel dominated the six-neuron ratio head.
+- Job `81923d00-a53` confirmed the constant-channel fix was insufficient: sigmoid outputs still saturated near zero (`pred_s_mean` around `1.7e-10`) and fidelity remained `0.000`.
 
 ## Remaining
 
-- Re-run after target scaling fix and verify the CNN beats the direct baseline on the full-parameter and noise robustness settings.
+- Re-run after normalizing the HG-ratio inversion target to the full `[0,1]` sigmoid range and verify the CNN beats the direct baseline on the full-parameter and noise robustness settings.
 - If the fixed run succeeds, consider additional robustness settings or a larger validation suite.
 
 ## Issues
 
 - The paper does not specify exact CNN layer counts, filter sizes, optimizer, batch size, or exact six-neuron target encoding. The implementation follows the described architecture family and preserves the HG-ratio computation used to recover separation.
 - First CNN target encoding made the separation-bearing outputs too easy to ignore; the target has been revised so all six outputs carry the stable transformed HG-ratio value.
+- The transformed HG-ratio value was still too close to zero for sigmoid training, so it is now normalized by the maximum training separation and inverted back during prediction.
 
 ## Deviations from Paper
 
