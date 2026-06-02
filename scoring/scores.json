@@ -9,10 +9,10 @@
           "superresolution_factor": 10.602896690368652
         },
         "physics_informed_cnn": {
-          "fidelity_s_ge_006": 0.8158037066459656,
-          "mae_separation_sigma": 0.10149525851011276,
-          "mean_fidelity": 0.7738341689109802,
-          "superresolution_factor": 8.465689659118652
+          "fidelity_s_ge_006": 0.8073432445526123,
+          "mae_separation_sigma": 0.10231560468673706,
+          "mean_fidelity": 0.7698867321014404,
+          "superresolution_factor": 11.159762382507324
         }
       }
     },
@@ -25,10 +25,10 @@
           "superresolution_factor": 48.33529281616211
         },
         "physics_informed_cnn": {
-          "fidelity_s_ge_006": 0.8129242658615112,
-          "mae_separation_sigma": 0.10161120444536209,
-          "mean_fidelity": 0.7727168202400208,
-          "superresolution_factor": 5.901014804840088
+          "fidelity_s_ge_006": 0.8038697242736816,
+          "mae_separation_sigma": 0.10444360226392746,
+          "mean_fidelity": 0.7677120566368103,
+          "superresolution_factor": 7.024404525756836
         }
       }
     },
@@ -41,9 +41,9 @@
           "superresolution_factor": 10.0
         },
         "physics_informed_cnn": {
-          "fidelity_s_ge_006": 0.6249446868896484,
-          "mae_separation_sigma": 0.12218033522367477,
-          "mean_fidelity": 0.6249446868896484,
+          "fidelity_s_ge_006": 0.706190288066864,
+          "mae_separation_sigma": 0.08580867201089859,
+          "mean_fidelity": 0.706190288066864,
           "superresolution_factor": 10.0
         }
       }
