@@ -40,4 +40,4 @@
 - The ideal-source secondary setting remains below direct imaging, so the reproduction is stopped at `core_claim_plus` rather than claiming secondary or majority coverage.
 
 ## Stop Justification
-- Stopped after reaching `core_claim_plus`. Further gains would likely require architecture and hyperparameter search beyond the minimum reusable reproduction, while the packaged environment already supports future optimization against the same scores.
+- Completed at milestone `core_claim_plus`.
