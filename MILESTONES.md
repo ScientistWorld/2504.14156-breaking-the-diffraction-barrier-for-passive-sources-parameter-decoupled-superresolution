@@ -21,5 +21,10 @@
 - Robustness-selection job `b752aaed-a62` improved fixed noisy `s=0.1 sigma` fidelity from `0.6114` to `0.6409`.
 - The main full-parameter score remained above baseline but slipped to `0.8106`; increasing the noisy-validation selection weight for one more run.
 
+### [2026-06-02 16:54] - core_claim
+- Strong robustness-selection job `1769c51f-55d` improved fixed noisy `s=0.1 sigma` fidelity to `0.6572`.
+- That checkpoint degraded the primary full-parameter fidelity to `0.7985`, so it is not the best faithful core-claim result.
+- Restored checkpoint selection to the primary full-parameter validation metric while keeping noisy validation as a logged diagnostic; submitting a recovery run to refresh `scores.json`.
+
 ## Stop Justification
-- Not stopped; submitting another run to improve robustness beyond the core claim.
+- Not stopped; submitting a recovery run to restore the strongest primary core-claim checkpoint.

@@ -22,7 +22,7 @@
 - Job `454432a5-fed` completed the q-th-root HG-ratio run. The corrected method reached `fidelity_s_ge_006=0.8155` on full source-parameter uncertainty, close to the paper target `0.82` and above the direct-centroid baseline `0.7163`; this restores `core_claim`.
 - The same corrected run scored `0.6114` mean fidelity on fixed noisy `s=0.1 sigma`, still above direct centroid (`0.4166`) but below the paper target (`0.90`) and below the earlier less-faithful target run. The next run selects checkpoints using both full-parameter and noisy validation metrics.
 - Job `b752aaed-a62` completed the combined-selection run. It improved fixed noisy `s=0.1 sigma` fidelity to `0.6409`, but reduced full-parameter `fidelity_s_ge_006` to `0.8106`; this still supports `core_claim` but is not a clean `core_claim_plus`.
-- The next run increases the noisy-validation term in checkpoint selection from `0.5x` to `1.0x`, based on the validation trace showing earlier epochs have stronger noisy robustness while retaining acceptable full-parameter fidelity.
+- Job `1769c51f-55d` completed the stronger noisy-selection run. It improved fixed noisy `s=0.1 sigma` fidelity to `0.6572`, but reduced the primary full-parameter `fidelity_s_ge_006` to `0.7985`. This is worse than the faithful `454432a5-fed` core result, so the training code now selects checkpoints by the main full-parameter validation fidelity again while continuing to log noisy validation metrics.
 
 ## Remaining
 
@@ -40,6 +40,7 @@
 - The previous `scores.json` is stale relative to the latest target-conditioning fix; a new job is required before restoring `core_claim`.
 - After `454432a5-fed`, `scores.json` is current for the q-th-root HG-ratio target. Further work is focused on improving robustness enough to justify `core_claim_plus`.
 - After `b752aaed-a62`, `scores.json` is current for the combined-selection checkpoint. Robustness improved but remains the limiting result.
+- After `1769c51f-55d`, `scores.json` reflects a robustness-heavy checkpoint that is not the best primary result. A recovery run is being submitted with primary-metric checkpoint selection restored.
 
 ## Deviations from Paper
 

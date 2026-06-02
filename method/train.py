@@ -81,7 +81,10 @@ def main() -> None:
             total += loss.item() * xb.size(0)
         val_metrics = evaluate_arrays(model, val, device, prefix="val")
         val_metrics.update(evaluate_arrays(model, noise_val, device, prefix="noise_val"))
-        val_metrics["selection_metric"] = val_metrics["val_fidelity_s_ge_006"] + val_metrics["noise_val_fidelity_mean"]
+        # Select by the primary paper claim: fidelity under full source-parameter
+        # uncertainty. The noisy fixed-separation split is logged as a diagnostic
+        # because over-weighting it selected weaker main-claim checkpoints.
+        val_metrics["selection_metric"] = val_metrics["val_fidelity_s_ge_006"]
         val_metrics["train_loss"] = total / len(train_ds)
         val_metrics["epoch"] = epoch + 1
         history.append(val_metrics)

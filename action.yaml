@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: core_claim
-notes: "Retrain corrected HG-ratio CNN with stronger noisy s=0.1 validation weight in checkpoint selection to improve robustness while preserving the core full-parameter claim."
+notes: "Retrain corrected HG-ratio CNN with checkpoint selection restored to the primary full-parameter fidelity after the robustness-heavy run degraded the core score."
