@@ -4,5 +4,5 @@
 action: submit
 gpus: 1
 test: false
-milestone: method_runs
-notes: "Retrain/evaluate the explicit same-parity HG-ratio CNN after fixing target integrity and reducing reference metrics to paper-backed fidelity values."
+milestone: core_claim
+notes: "Rerun the full pipeline with median aggregation across nonconstant same-parity HG-ratio channels to test whether the restored core-claim method can improve secondary robustness."
