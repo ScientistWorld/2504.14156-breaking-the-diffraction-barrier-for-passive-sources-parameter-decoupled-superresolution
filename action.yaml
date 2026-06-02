@@ -5,4 +5,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Index-heldout train/test split; 24 train metrics and 24 test metrics across proposed and baseline methods; small nonzero primary gaps, with proposed strongest on full-parameter and noise slices but direct_centroid stronger on ideal-source."
+notes: "Packaged scripts now resolve the repository root from their own location; no external downloads are required because data is generated procedurally."
