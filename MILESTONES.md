@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: none**
+**Current: core_claim**
 
 <!-- Milestone levels (update "Current" above as you progress):
   none             — just started, no meaningful progress yet
@@ -27,5 +27,11 @@
 - Job `81923d00-a53` completed end-to-end at 200,000 training images, but sigmoid outputs still saturated near zero and the CNN did not reproduce the claim.
 - Revised the target encoding again to use the normalized Eq. 7 HG-ratio inversion over the known training separation range.
 
+### [2026-06-02 00:00] - core_claim
+- Job `70291afa-64a` completed end-to-end and validated the paper's actual parameter-decoupled HG-ratio-assisted CNN pipeline on the scaled synthetic benchmark.
+- On the full nuisance-parameter setting, the method reached `fidelity_s_ge_006=0.816` versus `0.716` for direct imaging, close to the paper's reported full-parameter target of about `0.82`.
+- The method also improved the noisy fixed-separation setting (`0.625` versus `0.417` mean fidelity), while the ideal-source setting remains a gap for future improvement.
+- Updated training to select the best validation checkpoint and emphasize small separations before submitting another improvement run.
+
 ## Stop Justification
-- Not stopped; first compute job is being prepared.
+- Not stopped; core claim is reached, and another run is being submitted to improve secondary settings.

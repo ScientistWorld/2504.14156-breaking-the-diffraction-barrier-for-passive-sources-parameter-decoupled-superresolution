@@ -11,17 +11,21 @@
 - Direct-imaging baseline scores showed the evaluator and synthetic data are functional: ideal-source mean fidelity was `0.970`, full-parameter fidelity for `s>=0.06` was `0.716`, and noise-robustness mean fidelity was `0.417`.
 - The first CNN run failed scientifically: predicted separations collapsed to zero, giving `0.000` fidelity for all CNN experiments. This was traced to a loss/target imbalance where a constant output channel dominated the six-neuron ratio head.
 - Job `81923d00-a53` confirmed the constant-channel fix was insufficient: sigmoid outputs still saturated near zero (`pred_s_mean` around `1.7e-10`) and fidelity remained `0.000`.
+- Job `70291afa-64a` reproduced the core claim on the scaled synthetic full-parameter benchmark. The physics-informed CNN reached `fidelity_s_ge_006=0.816`, `mean_fidelity=0.774`, and `mae=0.101`, beating the direct-centroid baseline (`0.716`, `0.674`, and `0.211`) while staying close to the paper's reported full-parameter fidelity target of about `0.82`.
+- The same run also showed a robustness benefit at fixed noisy separation: the CNN reached `mean_fidelity=0.625` versus `0.417` for the direct baseline.
+- The ideal-source secondary setting remains weaker than direct imaging (`0.813` versus `0.970` fidelity), so the latest code now saves the best validation epoch and weights small-separation examples more heavily before another run.
 
 ## Remaining
 
-- Re-run after normalizing the HG-ratio inversion target to the full `[0,1]` sigmoid range and verify the CNN beats the direct baseline on the full-parameter and noise robustness settings.
-- If the fixed run succeeds, consider additional robustness settings or a larger validation suite.
+- Run the best-checkpoint, small-separation-weighted training update and compare against the current `core_claim` scores.
+- If the updated run improves secondary settings, update `scores.json` and consider whether the result qualifies as `core_claim_plus`.
 
 ## Issues
 
 - The paper does not specify exact CNN layer counts, filter sizes, optimizer, batch size, or exact six-neuron target encoding. The implementation follows the described architecture family and preserves the HG-ratio computation used to recover separation.
 - First CNN target encoding made the separation-bearing outputs too easy to ignore; the target has been revised so all six outputs carry the stable transformed HG-ratio value.
 - The transformed HG-ratio value was still too close to zero for sigmoid training, so it is now normalized by the maximum training separation and inverted back during prediction.
+- Best validation checkpoint selection and sub-diffraction-weighted loss were added after `core_claim` to address the remaining low-separation and secondary-setting gaps.
 
 ## Deviations from Paper
 

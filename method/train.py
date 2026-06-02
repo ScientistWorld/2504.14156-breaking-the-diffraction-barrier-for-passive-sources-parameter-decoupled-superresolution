@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 from pathlib import Path
 
 import numpy as np
 import torch
-from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
 from data.two_source import make_dataset, separation_from_ratio_targets
@@ -39,21 +39,29 @@ def main() -> None:
     train_ds = TensorDataset(
         torch.from_numpy(train["images"][:, None, :, :]),
         torch.from_numpy(train["ratio_targets"]),
+        torch.from_numpy(train["separation"]),
     )
     loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True, num_workers=2, pin_memory=torch.cuda.is_available())
 
     model = PhysicsInformedCNN(pixels=args.pixels).to(device)
     opt = torch.optim.Adam(model.parameters(), lr=args.lr)
-    loss_fn = nn.MSELoss()
     history = []
+    best_metric = -float("inf")
+    best_epoch = 0
+    best_state: dict[str, torch.Tensor] | None = None
     for epoch in range(args.epochs):
         model.train()
         total = 0.0
-        for xb, yb in loader:
+        for xb, yb, sb in loader:
             xb = xb.to(device)
             yb = yb.to(device)
+            sb = sb.to(device)
             pred = model(xb)
-            loss = loss_fn(pred, yb)
+            per_sample_loss = (pred - yb).pow(2).mean(dim=1)
+            # The superresolution claim lives at sub-diffraction separations,
+            # so keep those examples visible in the six-ratio regression loss.
+            small_sep_weight = 1.0 + 2.0 * (1.0 - torch.clamp(sb / 0.5, min=0.0, max=1.0))
+            loss = (per_sample_loss * small_sep_weight).mean()
             opt.zero_grad(set_to_none=True)
             loss.backward()
             opt.step()
@@ -63,10 +71,18 @@ def main() -> None:
         val_metrics["epoch"] = epoch + 1
         history.append(val_metrics)
         print(json.dumps(val_metrics), flush=True)
+        if val_metrics["val_fidelity_s_ge_006"] > best_metric:
+            best_metric = val_metrics["val_fidelity_s_ge_006"]
+            best_epoch = epoch + 1
+            best_state = copy.deepcopy({k: v.detach().cpu() for k, v in model.state_dict().items()})
+
+    if best_state is not None:
+        model.load_state_dict(best_state)
 
     ckpt = Path(args.checkpoint)
     ckpt.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"model": model.state_dict(), "args": vars(args), "history": history}, ckpt)
+    torch.save({"model": model.state_dict(), "args": vars(args), "history": history, "best_epoch": best_epoch, "best_metric": best_metric}, ckpt)
+    print(json.dumps({"selected_epoch": best_epoch, "selected_val_fidelity_s_ge_006": best_metric}), flush=True)
     write_predictions(model, args.predictions, args.pixels, device)
 
 

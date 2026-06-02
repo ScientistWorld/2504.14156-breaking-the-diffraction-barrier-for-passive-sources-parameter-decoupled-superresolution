@@ -30,5 +30,5 @@
 action: submit
 gpus: 1
 test: false
-milestone: none
-notes: "Retry after normalizing the Eq. 7 HG-ratio inversion targets to the full sigmoid range; train 200k synthetic images for 7 epochs and evaluate."
+milestone: core_claim
+notes: "Core claim reproduced in job 70291afa-64a; run best-validation checkpoint selection plus sub-diffraction-weighted ratio loss to improve secondary settings."
