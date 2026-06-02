@@ -22,7 +22,11 @@ method_name_from_prediction() {
   local path="$1"
   local base
   base="$(basename "$path")"
-  printf '%s\n' "${base%_predictions.npz}"
+  local method_name="${base%_predictions.npz}"
+  if [[ "$method_name" == "physics_cnn" ]]; then
+    method_name="physics_informed_cnn"
+  fi
+  printf '%s\n' "$method_name"
 }
 
 find_prediction_for_method() {

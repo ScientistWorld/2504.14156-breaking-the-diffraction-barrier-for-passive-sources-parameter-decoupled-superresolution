@@ -5,4 +5,4 @@ action: submit
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Run evaluate_train.sh and evaluate_test.sh against all existing prediction artifacts; populate scores_train/test for proposed and baseline methods."
+notes: "Rerun train/test scoring after canonicalizing physics_cnn artifact to physics_informed_cnn and declaring direct_centroid baseline in reference.json."

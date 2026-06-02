@@ -32,6 +32,11 @@
         }
       },
       "results": {
+        "direct_centroid": {
+          "type": "baseline",
+          "mean_fidelity": 0.6738766431808472,
+          "fidelity_s_ge_006": 0.7162765860557556
+        },
         "physics_informed_cnn": {
           "type": "proposed",
           "mean_fidelity": 0.82,
@@ -66,6 +71,11 @@
         }
       },
       "results": {
+        "direct_centroid": {
+          "type": "baseline",
+          "mean_fidelity": 0.9699385762214661,
+          "fidelity_s_ge_006": 0.9699225425720215
+        },
         "physics_informed_cnn": {
           "type": "proposed",
           "mean_fidelity": 0.90,
@@ -95,6 +105,11 @@
         }
       },
       "results": {
+        "direct_centroid": {
+          "type": "baseline",
+          "mean_fidelity": 0.41655027866363525,
+          "fidelity_s_ge_006": 0.41655027866363525
+        },
         "physics_informed_cnn": {
           "type": "proposed",
           "mean_fidelity": 0.90,
