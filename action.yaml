@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: method_runs
-notes: "Train and evaluate corrected physics-informed CNN using normalized HG eta_q/eta_0 ratio targets and Eq. 7 r20 inversion."
+notes: "Train and evaluate corrected physics-informed CNN using q-th-root normalized HG eta_q/eta_0 ratio targets and Eq. 7 r20 inversion."

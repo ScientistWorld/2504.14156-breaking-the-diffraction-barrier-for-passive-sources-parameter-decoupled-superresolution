@@ -41,16 +41,22 @@ def ratio_targets(
     """Sigmoid-friendly normalized HG-ratio targets.
 
     Eq. 6 makes the nuisance-independent targets eta_q(s)/eta_0(s)=Q^q/q!.
-    The raw ratios are tiny for sub-diffraction separations, so each ratio is
-    divided by its value at the maximum training separation. This preserves the
-    paper's HG-ratio computation while keeping sigmoid targets in [0, 1].
+    The raw ratios are tiny for sub-diffraction separations, especially r_20
+    which scales as s^4. Each nonzero mode is therefore represented by the
+    q-th root of its normalized ratio. This is a monotone HG-ratio transform:
+    the network still learns the nuisance-canceling ratio family, and inference
+    maps the transformed r_20 channel back through Eq. 7.
     """
     eta = hg_eta(separation, modes=modes, sigma=sigma).astype(np.float32)
     ratios = eta / np.maximum(eta[..., :1], 1e-30)
     max_eta = hg_eta(np.asarray([max_separation], dtype=np.float32), modes=modes, sigma=sigma)[0]
     max_ratios = max_eta / np.maximum(max_eta[0], 1e-30)
     max_ratios[0] = 1.0
-    targets = ratios / np.maximum(max_ratios, 1e-30)
+    targets = np.zeros_like(ratios, dtype=np.float32)
+    targets[..., 0] = 1.0
+    for q in range(1, modes):
+        normalized = ratios[..., q] / max(max_ratios[q], 1e-30)
+        targets[..., q] = np.power(np.maximum(normalized, 0.0), 1.0 / q)
     targets[..., 0] = 1.0
     return np.clip(targets, 0.0, 1.0).astype(np.float32)
 
@@ -64,7 +70,8 @@ def separation_from_ratio_targets(
     pred = np.asarray(pred, dtype=np.float32)
     max_eta = hg_eta(np.asarray([max_separation], dtype=np.float32), modes=max(mode + 1, 6), sigma=sigma)[0]
     max_ratio = float(max_eta[mode] / max(max_eta[0], 1e-30))
-    ratio = np.clip(pred[..., mode], 0.0, 1.0) * max_ratio
+    transformed = np.clip(pred[..., mode], 0.0, 1.0)
+    ratio = np.power(transformed, mode) * max_ratio
     # Eq. 7 with m=2,n=0: s = 4 sigma (2 r_20)^(1/4).
     if mode == 2:
         return (4.0 * sigma * np.power(np.maximum(2.0 * ratio, 0.0), 0.25)).astype(np.float32)

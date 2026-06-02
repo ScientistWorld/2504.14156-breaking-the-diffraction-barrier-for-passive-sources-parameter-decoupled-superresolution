@@ -18,6 +18,7 @@
 - The final validated `scores.json` supports `core_claim_plus`: the core claim holds on the main full-uncertainty setting and on an additional noisy setting. It does not reproduce the ideal-source secondary result, where direct imaging remains stronger in this scaled benchmark.
 - The direct-centroid baseline is retained as a local diagnostic in `scoring/baseline_scores.json`. It is not included in `scoring/reference.json` because the paper does not report direct-centroid baseline numbers for these experiments.
 - Integrity correction for the next run: the prior CNN target was normalized separation, which was too close to generic regression. The current code trains the six sigmoid outputs on normalized HG ratios `eta_q/eta_0` from Eq. 6 and recovers separation from the scaled `r20` channel using Eq. 7. The milestone has been conservatively reset to `method_runs` until the corrected job completes.
+- Audit update: raw normalized `r20` is a poor sigmoid target because it scales as `s^4` and becomes extremely small in the sub-diffraction range. The current submitted code uses the q-th root of each normalized HG ratio, then raises the predicted channel back to the q power before applying the Eq. 7 `r20` inversion.
 
 ## Remaining
 
@@ -32,6 +33,7 @@
 - Best validation checkpoint selection and sub-diffraction-weighted loss were added after `core_claim` to address the remaining low-separation and secondary-setting gaps.
 - The final weighted run improved noise robustness but slightly reduced the full-parameter fidelity relative to the previous run. The resulting score is still above baseline and still supports the central claim.
 - The current submitted run is expected to be more faithful to the paper's parameter-decoupling computation, but its reproduced scores are not yet known.
+- The previous `scores.json` is stale relative to the latest target-conditioning fix; a new job is required before restoring `core_claim`.
 
 ## Deviations from Paper
 
