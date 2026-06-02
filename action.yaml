@@ -1,8 +1,8 @@
 # Once you set action to 'done' or 'submit', STOP immediately.
 # Do NOT sleep, poll, or wait. The system reads this file
 # only after your turn ends.
-action: submit
+action: done
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Rerun train/test scoring after canonicalizing physics_cnn artifact to physics_informed_cnn and declaring direct_centroid baseline in reference.json."
+notes: "Index-heldout train/test split; 24 train metrics and 24 test metrics across proposed and baseline methods; small nonzero primary gaps, with proposed strongest on full-parameter and noise slices but direct_centroid stronger on ideal-source."
