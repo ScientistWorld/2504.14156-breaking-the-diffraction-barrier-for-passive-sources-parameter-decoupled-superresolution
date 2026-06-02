@@ -2,8 +2,8 @@
 # Once you set action to 'done', STOP immediately.
 # Do NOT sleep, poll, or wait. The system reads this file
 # only after your turn ends.
-action: pending
+action: done
 gpus: 0
 test: false
 milestone: core_claim
-notes: ""
+notes: "Improvements: added low-separation, tail-error, and nuisance-quadrant metrics; completed metric descriptions; kept train/test scripts static-valid. Notes: fixed-separation noise slice remains easiest to game and is flagged in DESIGN_NOTES.md."

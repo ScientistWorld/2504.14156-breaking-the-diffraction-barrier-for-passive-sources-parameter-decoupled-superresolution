@@ -5,8 +5,31 @@
       "weight": 0.5,
       "primary_metric": "fidelity_s_ge_006",
       "metrics": {
-        "mean_fidelity": {"higher_is_better": true, "coefficient": 0.5},
-        "fidelity_s_ge_006": {"higher_is_better": true, "coefficient": 1.0}
+        "mean_fidelity": {
+          "higher_is_better": true,
+          "coefficient": 0.4,
+          "description": "Average normalized separation fidelity over the slice."
+        },
+        "fidelity_s_ge_006": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Headline fidelity on separations at or above the 0.06 sigma superresolution threshold."
+        },
+        "low_s_fidelity": {
+          "higher_is_better": true,
+          "coefficient": 0.4,
+          "description": "Fidelity below 0.06 sigma, catching methods that only tune the headline threshold region."
+        },
+        "worst_nuisance_quadrant_fidelity": {
+          "higher_is_better": true,
+          "coefficient": 0.6,
+          "description": "Worst fidelity across coherence and brightness-balance quadrants, probing the parameter-decoupling claim."
+        },
+        "p90_abs_error": {
+          "higher_is_better": false,
+          "coefficient": -0.3,
+          "description": "Ninetieth-percentile absolute separation error, penalizing tail failures hidden by mean fidelity."
+        }
       },
       "results": {
         "physics_informed_cnn": {
@@ -21,8 +44,26 @@
       "weight": 0.25,
       "primary_metric": "mean_fidelity",
       "metrics": {
-        "mean_fidelity": {"higher_is_better": true, "coefficient": 1.0},
-        "fidelity_s_ge_006": {"higher_is_better": true, "coefficient": 0.5}
+        "mean_fidelity": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Average normalized separation fidelity over the ideal-source slice."
+        },
+        "fidelity_s_ge_006": {
+          "higher_is_better": true,
+          "coefficient": 0.5,
+          "description": "Fidelity on separations at or above 0.06 sigma under ideal source parameters."
+        },
+        "low_s_fidelity": {
+          "higher_is_better": true,
+          "coefficient": 0.4,
+          "description": "Fidelity below 0.06 sigma under ideal source parameters."
+        },
+        "p90_abs_error": {
+          "higher_is_better": false,
+          "coefficient": -0.3,
+          "description": "Ninetieth-percentile absolute separation error under ideal source parameters."
+        }
       },
       "results": {
         "physics_informed_cnn": {
@@ -37,8 +78,21 @@
       "weight": 0.25,
       "primary_metric": "mean_fidelity",
       "metrics": {
-        "mean_fidelity": {"higher_is_better": true, "coefficient": 1.0},
-        "fidelity_s_ge_006": {"higher_is_better": true, "coefficient": 0.5}
+        "mean_fidelity": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Average normalized separation fidelity at fixed 0.1 sigma with source-independent corruption."
+        },
+        "fidelity_s_ge_006": {
+          "higher_is_better": true,
+          "coefficient": 0.5,
+          "description": "Threshold-region fidelity for the fixed 0.1 sigma robustness setting."
+        },
+        "p90_abs_error": {
+          "higher_is_better": false,
+          "coefficient": -0.3,
+          "description": "Ninetieth-percentile absolute separation error under source-independent corruption."
+        }
       },
       "results": {
         "physics_informed_cnn": {
