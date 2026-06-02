@@ -1,0 +1,15 @@
+{
+  "methods": {
+    "direct_centroid": {
+      "predictions": "checkpoints/direct_centroid_predictions.npz",
+      "scores": "scoring/scores_train.json",
+      "slice": "train"
+    },
+    "physics_cnn": {
+      "predictions": "checkpoints/physics_cnn_predictions.npz",
+      "scores": "scoring/scores_train.json",
+      "slice": "train"
+    }
+  },
+  "slice": "train"
+}
