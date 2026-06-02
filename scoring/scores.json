@@ -3,29 +3,29 @@
     "synthetic_full_parameter_uncertainty": {
       "results": {
         "physics_informed_cnn": {
-          "fidelity_s_ge_006": 0.8105906844139099,
-          "mae_separation_sigma": 0.10328613966703415,
-          "mean_fidelity": 0.7698963284492493,
-          "superresolution_factor": 8.159929275512695
+          "fidelity_s_ge_006": 0.7984852194786072,
+          "mae_separation_sigma": 0.10858187824487686,
+          "mean_fidelity": 0.7595395445823669,
+          "superresolution_factor": 8.144916534423828
         }
       }
     },
     "synthetic_ideal_source": {
       "results": {
         "physics_informed_cnn": {
-          "fidelity_s_ge_006": 0.8056134581565857,
-          "mae_separation_sigma": 0.10572900623083115,
-          "mean_fidelity": 0.7657870054244995,
-          "superresolution_factor": 5.921435356140137
+          "fidelity_s_ge_006": 0.7918599843978882,
+          "mae_separation_sigma": 0.11200329661369324,
+          "mean_fidelity": 0.754102885723114,
+          "superresolution_factor": 6.283025741577148
         }
       }
     },
     "synthetic_noise_robustness": {
       "results": {
         "physics_informed_cnn": {
-          "fidelity_s_ge_006": 0.6408506631851196,
-          "mae_separation_sigma": 0.11340189725160599,
-          "mean_fidelity": 0.6408506631851196,
+          "fidelity_s_ge_006": 0.6571797728538513,
+          "mae_separation_sigma": 0.10478123277425766,
+          "mean_fidelity": 0.6571797728538513,
           "superresolution_factor": 10.0
         }
       }
