@@ -32,4 +32,4 @@
 - Secondary ideal-source and noisy robustness scores remain below the paper's targets, so the final milestone is kept at `core_claim` rather than `core_claim_plus`.
 
 ## Stop Justification
-- Stopping at `core_claim`: the faithful paper-method implementation reproduces the central full-parameter robustness claim on the scaled synthetic benchmark, while secondary claims remain incomplete.
+- Completed at milestone `core_claim`.
