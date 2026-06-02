@@ -19,6 +19,8 @@
 - The direct-centroid baseline is retained as a local diagnostic in `scoring/baseline_scores.json`. It is not included in `scoring/reference.json` because the paper does not report direct-centroid baseline numbers for these experiments.
 - Integrity correction for the next run: the prior CNN target was normalized separation, which was too close to generic regression. The current code trains the six sigmoid outputs on normalized HG ratios `eta_q/eta_0` from Eq. 6 and recovers separation from the scaled `r20` channel using Eq. 7. The milestone has been conservatively reset to `method_runs` until the corrected job completes.
 - Audit update: raw normalized `r20` is a poor sigmoid target because it scales as `s^4` and becomes extremely small in the sub-diffraction range. The current submitted code uses the q-th root of each normalized HG ratio, then raises the predicted channel back to the q power before applying the Eq. 7 `r20` inversion.
+- Job `454432a5-fed` completed the q-th-root HG-ratio run. The corrected method reached `fidelity_s_ge_006=0.8155` on full source-parameter uncertainty, close to the paper target `0.82` and above the direct-centroid baseline `0.7163`; this restores `core_claim`.
+- The same corrected run scored `0.6114` mean fidelity on fixed noisy `s=0.1 sigma`, still above direct centroid (`0.4166`) but below the paper target (`0.90`) and below the earlier less-faithful target run. The next run selects checkpoints using both full-parameter and noisy validation metrics.
 
 ## Remaining
 
@@ -34,6 +36,7 @@
 - The final weighted run improved noise robustness but slightly reduced the full-parameter fidelity relative to the previous run. The resulting score is still above baseline and still supports the central claim.
 - The current submitted run is expected to be more faithful to the paper's parameter-decoupling computation, but its reproduced scores are not yet known.
 - The previous `scores.json` is stale relative to the latest target-conditioning fix; a new job is required before restoring `core_claim`.
+- After `454432a5-fed`, `scores.json` is current for the q-th-root HG-ratio target. Further work is focused on improving robustness enough to justify `core_claim_plus`.
 
 ## Deviations from Paper
 

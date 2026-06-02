@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim**
 
 ## Progress Log
 
@@ -12,5 +12,10 @@
 - Audit found the corrected raw-ratio target may be numerically ill-conditioned because r20 scales as s^4 in the sub-diffraction range.
 - Replaced it with a q-th-root normalized HG-ratio target and kept Eq. 7 inversion for predictions; submitting a container job to produce fresh scores.
 
+### [2026-06-02 16:47] - core_claim
+- Corrected HG-ratio CNN job `454432a5-fed` completed successfully.
+- Main full-parameter uncertainty fidelity reached `0.8155` for `s >= 0.06 sigma`, close to the paper's `0.82` target and above the direct-imaging baseline `0.7163`.
+- Added a checkpoint-selection improvement that also monitors the fixed noisy `s=0.1 sigma` validation setting before the next submission.
+
 ## Stop Justification
-- Not stopped; corrected HG-ratio reproduction is being retrained and evaluated.
+- Not stopped; submitting another run to improve robustness beyond the core claim.

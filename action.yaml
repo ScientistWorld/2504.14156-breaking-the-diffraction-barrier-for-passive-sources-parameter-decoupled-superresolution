@@ -4,5 +4,5 @@
 action: submit
 gpus: 1
 test: false
-milestone: method_runs
-notes: "Train and evaluate corrected physics-informed CNN using q-th-root normalized HG eta_q/eta_0 ratio targets and Eq. 7 r20 inversion."
+milestone: core_claim
+notes: "Retrain corrected HG-ratio CNN with checkpoint selection using both full-parameter and noisy s=0.1 validation metrics to improve robustness."
