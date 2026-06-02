@@ -124,7 +124,7 @@ Methods write prediction artifacts containing `true_s` and `pred_s` arrays for e
 
 # Reproduction Milestones
 
-**Current: core_claim_plus**
+**Current: core_claim**
 
 ## Stop Justification
-- Completed at milestone `core_claim_plus`.
+- Completed at milestone `core_claim`.
