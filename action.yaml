@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: core_claim
-notes: "Rerun the full pipeline with median aggregation across nonconstant same-parity HG-ratio channels to test whether the restored core-claim method can improve secondary robustness."
+notes: "Run the full pipeline with near-primary, noise-aware checkpoint selection to test whether secondary robustness improves while preserving the restored core claim."
