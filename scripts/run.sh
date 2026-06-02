@@ -1,19 +1,10 @@
 #!/bin/bash
-# Example job script submitted via the end-of-turn YAML block.
-#
-# This runs inside the compute container with:
-#   - Your workspace mounted at /home/user
-#   - GPU(s) available
-#   - No internet access
-#
-# Make sure all data, code, and dependencies are already in the
-# workspace or baked into the container before submitting.
+# Score every available prediction artifact on the visible train split and the
+# held-out test split. This job performs post-hoc evaluation only.
 
-set -e
+set -euo pipefail
 
 cd /home/user
 
-python validate.py --reference-only
-bash scripts/baseline.sh
-TRAIN_SAMPLES="${TRAIN_SAMPLES:-200000}" VAL_SAMPLES="${VAL_SAMPLES:-5000}" EPOCHS="${EPOCHS:-7}" bash scripts/method.sh
-python validate.py --compare
+bash scripts/evaluate_train.sh
+bash scripts/evaluate_test.sh
