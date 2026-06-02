@@ -5,7 +5,7 @@
       "scores": "scoring/scores_test.json",
       "slice": "test"
     },
-    "physics_cnn": {
+    "physics_informed_cnn": {
       "predictions": "checkpoints/physics_cnn_predictions.npz",
       "scores": "scoring/scores_test.json",
       "slice": "test"
