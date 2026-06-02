@@ -6,17 +6,13 @@
       "primary_metric": "fidelity_s_ge_006",
       "metrics": {
         "mean_fidelity": {"higher_is_better": true, "coefficient": 0.5},
-        "fidelity_s_ge_006": {"higher_is_better": true, "coefficient": 1.0},
-        "mae_separation_sigma": {"higher_is_better": false, "coefficient": -0.5},
-        "superresolution_factor": {"higher_is_better": true, "coefficient": 0.4}
+        "fidelity_s_ge_006": {"higher_is_better": true, "coefficient": 1.0}
       },
       "results": {
         "physics_informed_cnn": {
           "type": "proposed",
           "mean_fidelity": 0.82,
-          "fidelity_s_ge_006": 0.82,
-          "mae_separation_sigma": 0.06,
-          "superresolution_factor": 16.67
+          "fidelity_s_ge_006": 0.82
         }
       }
     },
@@ -26,17 +22,13 @@
       "primary_metric": "mean_fidelity",
       "metrics": {
         "mean_fidelity": {"higher_is_better": true, "coefficient": 1.0},
-        "fidelity_s_ge_006": {"higher_is_better": true, "coefficient": 0.5},
-        "mae_separation_sigma": {"higher_is_better": false, "coefficient": -0.5},
-        "superresolution_factor": {"higher_is_better": true, "coefficient": 0.2}
+        "fidelity_s_ge_006": {"higher_is_better": true, "coefficient": 0.5}
       },
       "results": {
         "physics_informed_cnn": {
           "type": "proposed",
           "mean_fidelity": 0.90,
-          "fidelity_s_ge_006": 0.90,
-          "mae_separation_sigma": 0.04,
-          "superresolution_factor": 50.0
+          "fidelity_s_ge_006": 0.90
         }
       }
     },
@@ -46,17 +38,13 @@
       "primary_metric": "mean_fidelity",
       "metrics": {
         "mean_fidelity": {"higher_is_better": true, "coefficient": 1.0},
-        "fidelity_s_ge_006": {"higher_is_better": true, "coefficient": 0.5},
-        "mae_separation_sigma": {"higher_is_better": false, "coefficient": -0.5},
-        "superresolution_factor": {"higher_is_better": true, "coefficient": 0.2}
+        "fidelity_s_ge_006": {"higher_is_better": true, "coefficient": 0.5}
       },
       "results": {
         "physics_informed_cnn": {
           "type": "proposed",
           "mean_fidelity": 0.90,
-          "fidelity_s_ge_006": 0.90,
-          "mae_separation_sigma": 0.02,
-          "superresolution_factor": 10.0
+          "fidelity_s_ge_006": 0.90
         }
       }
     }

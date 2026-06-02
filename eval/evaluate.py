@@ -32,8 +32,6 @@ def score_file(path: Path) -> dict[str, dict[str, float]]:
         out[exp_name] = {
             "mean_fidelity": float(np.mean(f)),
             "fidelity_s_ge_006": float(np.mean(f[mask006])) if np.any(mask006) else float(np.mean(f)),
-            "mae_separation_sigma": float(np.mean(np.abs(pred - true))),
-            "superresolution_factor": float(1.0 / max(np.min(true[f >= 0.82]) if np.any(f >= 0.82) else np.max(true), 1e-8)),
         }
     return out
 

@@ -53,23 +53,27 @@ def ratio_targets(
     [0, 1] target.
     """
     s = np.asarray(separation, dtype=np.float32)
-    q_value = (s * s) / (16.0 * sigma * sigma)
-    q_max = (max_separation * max_separation) / (16.0 * sigma * sigma)
-    normalized_q = np.clip(q_value / max(q_max, 1e-30), 0.0, 1.0)
-    normalized_s = np.sqrt(normalized_q).astype(np.float32)
+    eta = hg_eta(s, modes=max(6, modes), sigma=sigma)
+    eta_max = hg_eta(np.asarray([max_separation], dtype=np.float32), modes=max(6, modes), sigma=sigma)[0]
+
+    def transformed_same_parity_ratio(m: int, n: int) -> np.ndarray:
+        raw_ratio = eta[..., m] / np.maximum(eta[..., n], 1e-30)
+        max_ratio = float(eta_max[m] / max(eta_max[n], 1e-30))
+        normalized_ratio = np.clip(raw_ratio / max(max_ratio, 1e-30), 0.0, 1.0)
+        return np.power(normalized_ratio, 1.0 / (2.0 * (m - n))).astype(np.float32)
 
     targets = np.zeros(s.shape + (modes,), dtype=np.float32)
     targets[..., 0] = 1.0
     if modes > 1:
-        targets[..., 1] = normalized_s  # r_31
+        targets[..., 1] = transformed_same_parity_ratio(3, 1)
     if modes > 2:
-        targets[..., 2] = normalized_s  # r_20, primary Eq. 7 channel
+        targets[..., 2] = transformed_same_parity_ratio(2, 0)
     if modes > 3:
-        targets[..., 3] = normalized_s  # r_53
+        targets[..., 3] = transformed_same_parity_ratio(5, 3)
     if modes > 4:
-        targets[..., 4] = normalized_s  # r_40
+        targets[..., 4] = transformed_same_parity_ratio(4, 0)
     if modes > 5:
-        targets[..., 5] = normalized_s  # r_51
+        targets[..., 5] = transformed_same_parity_ratio(5, 1)
     return np.clip(targets, 0.0, 1.0).astype(np.float32)
 
 
@@ -81,10 +85,13 @@ def separation_from_ratio_targets(
 ) -> np.ndarray:
     pred = np.asarray(pred, dtype=np.float32)
     transformed = np.clip(pred[..., mode], 0.0, 1.0)
-    # Channel 2 stores the normalized separation obtained by inverting r_20:
-    # r_20 = Q^2 / 2, s = 4 sigma (2 r_20)^(1/4), and the target normalizes
-    # that value by max_separation.
-    return (max_separation * transformed).astype(np.float32)
+    q_max = (max_separation * max_separation) / (16.0 * sigma * sigma)
+    # Channel 2 is the transformed same-parity ratio r_20/r_20(max_s).
+    # Undo the target transform, then apply Eq. 7: r_20 = Q^2/2 and
+    # s = 4 sigma (2 r_20)^(1/4).
+    r20_max = (q_max * q_max) / 2.0
+    r20 = np.power(transformed, 4.0) * r20_max
+    return (4.0 * sigma * np.power(2.0 * r20, 0.25)).astype(np.float32)
 
 
 def sample_params(

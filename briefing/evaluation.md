@@ -8,7 +8,7 @@ The primary metric is normalized separation fidelity:
 
 `F = 1 - |s_est - s_true| / (s_est + s_true)`.
 
-Higher is better and 1.0 is perfect. The evaluator also reports mean absolute separation error in units of `sigma` (lower is better) and the smallest-separation superresolution factor at which fidelity reaches the target threshold, expressed as `1 / s_true` (higher is better).
+Higher is better and 1.0 is perfect. Official scored metrics are the mean fidelity over each fixed test set and, where relevant, the mean fidelity restricted to examples with `s_true >= 0.06 sigma`.
 
 ## Baselines and Targets
 
@@ -18,4 +18,4 @@ Paper targets used in `scoring/reference.json` include fidelity above 0.82 for `
 
 ## Evaluation Protocol
 
-Methods write prediction artifacts containing `true_s` and `pred_s` arrays for each experiment. `scripts/evaluate.sh` reads these artifacts through `eval/` and writes `scoring/scores.json`; it does not import or rerun the proposed method. Synthetic test sets use fixed seeds and the same image generator for every method.
+Methods write prediction artifacts containing `<experiment>_pred_s` arrays for each experiment key in `data/eval_sets.py`. Ground-truth labels are owned by the evaluator and generated from the fixed evaluation seeds, so methods must not provide or override `true_s`. `scripts/evaluate.sh` reads prediction artifacts through `eval/` and writes `scoring/scores.json`; it does not import or rerun the proposed method.

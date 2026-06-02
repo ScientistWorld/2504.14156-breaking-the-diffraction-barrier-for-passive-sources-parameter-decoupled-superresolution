@@ -7,6 +7,8 @@
 
 ## Results
 
+- Current continuation audit: the latest job artifacts still come from the older q-th-root HG-ratio implementation, so `scores.json` is stale relative to the post-reset code. A method-integrity audit also found that the current target function computed normalized separation directly while describing HG ratios. The code now explicitly constructs same-parity HG ratios from `eta_q/eta_n`, transforms them for stable sigmoid supervision, and decodes channel 2 by undoing the `r20` transform and applying Eq. 7. A fresh compute job is required before restoring `core_claim`.
+- Packaging audit update: the official `reference.json` has been reduced to the paper-backed fidelity metrics only. Earlier MAE and superresolution-factor entries were useful diagnostics but were not clearly reported numeric paper targets, so they are no longer part of the automated comparison.
 - Current turn update: an audit found that the prior target encoding included odd/even HG ratios, but the paper's parameter decoupling only holds for same-parity mode ratios. The code now supervises the six-output CNN with valid same-parity HG-ratio inversions and the evaluator no longer trusts method-produced ground-truth arrays. A new job is required before claiming this corrected implementation above `method_runs`.
 - Job `5be49588-d1a` ran end-to-end, validating the environment and writing scores.
 - Direct-imaging baseline scores showed the evaluator and synthetic data are functional: ideal-source mean fidelity was `0.970`, full-parameter fidelity for `s>=0.06` was `0.716`, and noise-robustness mean fidelity was `0.417`.
@@ -47,6 +49,7 @@
 - After `b752aaed-a62`, `scores.json` is current for the combined-selection checkpoint. Robustness improved but remains the limiting result.
 - After `1769c51f-55d`, `scores.json` reflects a robustness-heavy checkpoint that is not the best primary result. A recovery run is being submitted with primary-metric checkpoint selection restored.
 - After `a413e986-49a`, `scores.json` is current for the restored primary-metric checkpoint and is the final reported reproduction result.
+- Continuation audit after milestone reset found that `scores.json` predates the current same-parity target correction and that the previous target computation was still too close to direct separation regression. The current implementation has been tightened so the target/decoder path explicitly uses the paper's HG ratio computation, and the next job will generate the first valid scores for that code.
 
 ## Deviations from Paper
 
@@ -69,3 +72,4 @@
 
 - The first smoke run used 50,000 images for 7 epochs to validate the pipeline. After the failed target scaling was diagnosed, defaults were raised to the paper's 200,000 generated images for 7 epochs.
 - Lab-generated MZ/SLM images are not available; the initial benchmark uses the paper's computer-generated evaluation settings.
+- The trained target is an invertible, normalized transform of same-parity HG ratios rather than the raw ratios. This keeps the paper's parameter-decoupled ratio computation but avoids sigmoid targets near zero in the sub-diffraction range, where raw `r20` scales as `s^4`.

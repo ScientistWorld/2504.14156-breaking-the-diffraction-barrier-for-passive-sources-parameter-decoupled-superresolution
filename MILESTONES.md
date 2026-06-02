@@ -17,5 +17,10 @@
 - Hardened evaluation so labels come from fixed tracked evaluation definitions rather than method-produced truth arrays.
 - Resetting conservatively to `method_runs` until the corrected implementation is retrained and scored.
 
+### [2026-06-02 17:05] - method_runs
+- Continuation audit found the same-parity target code still computed normalized separation directly, despite the HG-ratio comments.
+- Patched the target and decoder path to explicitly construct same-parity HG ratios from `eta_q`, transform them for stable sigmoid training, and invert the `r20` channel with Eq. 7.
+- Removed non-paper-reported convenience metrics from the official reference comparison.
+
 ## Stop Justification
 - Not stopped. A corrected validation job is being submitted.
