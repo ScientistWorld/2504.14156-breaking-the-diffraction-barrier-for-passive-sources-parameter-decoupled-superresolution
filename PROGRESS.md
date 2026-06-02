@@ -2,19 +2,21 @@
 
 ## What Works
 
-<!-- What has been successfully reproduced so far. -->
+- Implemented the paper's computational pipeline at a scaled synthetic level: passive two-source image rendering from the density-matrix intensity, HG-ratio-derived targets from Eq. 5-7, a CNN with average pooling and six sigmoid outputs, direct-imaging baseline, and artifact-only evaluator.
+- The workspace now has runnable scripts for baseline, method, evaluation, download, and end-to-end reproduction.
 
 ## Results
 
-<!-- Reproduced numbers compared to the paper's reported numbers. -->
+- No reproduced scores yet. The first submitted job will train and evaluate the method.
 
 ## Remaining
 
-<!-- What still needs to be done to reach higher milestones. -->
+- Run the submitted job, inspect `scoring/scores.json`, and iterate if the method does not clearly beat the direct-imaging baseline and support the full-parameter uncertainty claim.
+- If the first scaled run succeeds, expand toward larger training sample counts or additional robustness settings.
 
 ## Issues
 
-<!-- Blockers, bugs, or difficulties encountered. -->
+- The paper does not specify exact CNN layer counts, filter sizes, optimizer, batch size, or exact six-neuron target encoding. The implementation follows the described architecture family and preserves the HG-ratio computation used to recover separation.
 
 ## Deviations from Paper
 
@@ -35,3 +37,5 @@
      The test: could someone reading your code identify which algorithm from
      the paper you implemented? If not, you replaced the method. -->
 
+- The paper trained on 200,000 images for 7 epochs. The default first run uses 50,000 images for 7 epochs to validate the pipeline within budget, while keeping the same generation procedure, target equations, and training regime.
+- Lab-generated MZ/SLM images are not available; the initial benchmark uses the paper's computer-generated evaluation settings.

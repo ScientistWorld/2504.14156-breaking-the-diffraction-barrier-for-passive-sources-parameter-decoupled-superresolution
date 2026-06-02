@@ -15,7 +15,9 @@
 
 ## Progress Log
 
-<!-- Write your progress here -->
+### [2026-06-02 00:00] - none
+- Read the paper and extracted the passive two-source density model, HG mode probabilities, ratio inversion, CNN training description, and reported targets.
+- Implemented the initial procedural data generator, proposed CNN, direct-imaging baseline, evaluator, scripts, and benchmark documentation.
 
 ## Stop Justification
-- Completed at milestone `none`.
+- Not stopped; first compute job is being prepared.

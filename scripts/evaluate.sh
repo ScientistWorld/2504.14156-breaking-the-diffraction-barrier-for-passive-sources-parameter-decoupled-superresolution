@@ -26,5 +26,7 @@ cd /home/user
 
 mkdir -p scoring
 
-# TODO: implement evaluation using code in eval/
-# Must write scoring/scores.json at the end
+METHOD_NAME="${1:-physics_informed_cnn}"
+PREDICTIONS="${2:-checkpoints/physics_cnn_predictions.npz}"
+
+python -m eval.evaluate --method-name "$METHOD_NAME" --predictions "$PREDICTIONS" --scores scoring/scores.json

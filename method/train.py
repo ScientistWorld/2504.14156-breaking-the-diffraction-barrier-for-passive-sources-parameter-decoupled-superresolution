@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+import torch
+from torch import nn
+from torch.utils.data import DataLoader, TensorDataset
+
+from data.two_source import make_dataset, separation_from_ratio_targets
+from method.model import PhysicsInformedCNN
+
+
+def parse_args() -> argparse.Namespace:
+    p = argparse.ArgumentParser()
+    p.add_argument("--train-samples", type=int, default=50000)
+    p.add_argument("--val-samples", type=int, default=5000)
+    p.add_argument("--epochs", type=int, default=7)
+    p.add_argument("--batch-size", type=int, default=256)
+    p.add_argument("--lr", type=float, default=1e-3)
+    p.add_argument("--pixels", type=int, default=38)
+    p.add_argument("--seed", type=int, default=7)
+    p.add_argument("--checkpoint", default="checkpoints/physics_cnn.pt")
+    p.add_argument("--predictions", default="checkpoints/physics_cnn_predictions.npz")
+    return p.parse_args()
+
+
+def main() -> None:
+    args = parse_args()
+    torch.manual_seed(args.seed)
+    np.random.seed(args.seed)
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+    train = make_dataset(args.train_samples, seed=args.seed, pixels=args.pixels, augment=True)
+    val = make_dataset(args.val_samples, seed=args.seed + 1, pixels=args.pixels, augment=False)
+    train_ds = TensorDataset(
+        torch.from_numpy(train["images"][:, None, :, :]),
+        torch.from_numpy(train["ratio_targets"]),
+    )
+    loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True, num_workers=2, pin_memory=torch.cuda.is_available())
+
+    model = PhysicsInformedCNN(pixels=args.pixels).to(device)
+    opt = torch.optim.Adam(model.parameters(), lr=args.lr)
+    loss_fn = nn.MSELoss()
+    history = []
+    for epoch in range(args.epochs):
+        model.train()
+        total = 0.0
+        for xb, yb in loader:
+            xb = xb.to(device)
+            yb = yb.to(device)
+            pred = model(xb)
+            loss = loss_fn(pred, yb)
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            opt.step()
+            total += loss.item() * xb.size(0)
+        val_metrics = evaluate_arrays(model, val, device)
+        val_metrics["train_loss"] = total / len(train_ds)
+        val_metrics["epoch"] = epoch + 1
+        history.append(val_metrics)
+        print(json.dumps(val_metrics), flush=True)
+
+    ckpt = Path(args.checkpoint)
+    ckpt.parent.mkdir(parents=True, exist_ok=True)
+    torch.save({"model": model.state_dict(), "args": vars(args), "history": history}, ckpt)
+    write_predictions(model, args.predictions, args.pixels, device)
+
+
+def evaluate_arrays(model: PhysicsInformedCNN, data: dict[str, np.ndarray], device: torch.device) -> dict[str, float]:
+    model.eval()
+    preds = []
+    with torch.no_grad():
+        images = torch.from_numpy(data["images"][:, None, :, :])
+        for start in range(0, len(images), 512):
+            preds.append(model(images[start : start + 512].to(device)).cpu().numpy())
+    pred = np.concatenate(preds, axis=0)
+    s_pred = separation_from_ratio_targets(pred)
+    s_true = data["separation"]
+    fidelity = 1.0 - np.abs(s_pred - s_true) / np.maximum(s_pred + s_true, 1e-8)
+    return {
+        "val_fidelity_mean": float(np.mean(fidelity)),
+        "val_fidelity_s_ge_006": float(np.mean(fidelity[s_true >= 0.06])),
+        "val_mae": float(np.mean(np.abs(s_pred - s_true))),
+    }
+
+
+def write_predictions(model: PhysicsInformedCNN, out_path: str, pixels: int, device: torch.device) -> None:
+    configs = {
+        "full_parameter_uncertainty": dict(gamma_mode="random", balance_mode="random", phase_mode="random", orientation=True, centroid_jitter=0.075),
+        "ideal_source": dict(gamma_mode="0.0", balance_mode="1.0", phase_mode="0.0", orientation=False, centroid_jitter=0.0),
+        "noise_robust_s010": dict(gamma_mode="0.0", balance_mode="1.0", phase_mode="0.0", orientation=False, centroid_jitter=0.0, separation_min=0.10, separation_max=0.10),
+    }
+    arrays = {}
+    model.eval()
+    for name, kwargs in configs.items():
+        data = make_dataset(3000, seed=1000 + len(name), pixels=pixels, augment=(name != "ideal_source"), **kwargs)
+        with torch.no_grad():
+            x = torch.from_numpy(data["images"][:, None, :, :]).to(device)
+            pred = []
+            for start in range(0, len(x), 512):
+                pred.append(model(x[start : start + 512]).cpu().numpy())
+        pred = np.concatenate(pred, axis=0)
+        arrays[f"{name}_true_s"] = data["separation"]
+        arrays[f"{name}_pred_s"] = separation_from_ratio_targets(pred)
+        arrays[f"{name}_pred_modes"] = pred
+        arrays[f"{name}_gamma_abs"] = data["gamma_abs"]
+        arrays[f"{name}_balance"] = data["balance"]
+    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(out_path, **arrays)
+
+
+if __name__ == "__main__":
+    main()
+

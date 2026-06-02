@@ -17,4 +17,5 @@ set -e
 
 cd /home/user
 
-# TODO: run baseline
+python -m baseline.direct_centroid --predictions checkpoints/direct_centroid_predictions.npz
+bash scripts/evaluate.sh direct_centroid checkpoints/direct_centroid_predictions.npz
