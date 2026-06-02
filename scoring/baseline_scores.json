@@ -4,9 +4,7 @@
       "results": {
         "direct_centroid": {
           "fidelity_s_ge_006": 0.7162765860557556,
-          "mae_separation_sigma": 0.21064679324626923,
-          "mean_fidelity": 0.6738766431808472,
-          "superresolution_factor": 10.602896690368652
+          "mean_fidelity": 0.6738766431808472
         }
       }
     },
@@ -14,9 +12,7 @@
       "results": {
         "direct_centroid": {
           "fidelity_s_ge_006": 0.9699225425720215,
-          "mae_separation_sigma": 0.015296452678740025,
-          "mean_fidelity": 0.9699385762214661,
-          "superresolution_factor": 48.33529281616211
+          "mean_fidelity": 0.9699385762214661
         }
       }
     },
@@ -24,9 +20,7 @@
       "results": {
         "direct_centroid": {
           "fidelity_s_ge_006": 0.41655027866363525,
-          "mae_separation_sigma": 0.3178977966308594,
-          "mean_fidelity": 0.41655027866363525,
-          "superresolution_factor": 10.0
+          "mean_fidelity": 0.41655027866363525
         }
       }
     }
