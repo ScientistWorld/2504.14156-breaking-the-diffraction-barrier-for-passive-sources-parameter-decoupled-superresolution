@@ -17,5 +17,9 @@
 - Main full-parameter uncertainty fidelity reached `0.8155` for `s >= 0.06 sigma`, close to the paper's `0.82` target and above the direct-imaging baseline `0.7163`.
 - Added a checkpoint-selection improvement that also monitors the fixed noisy `s=0.1 sigma` validation setting before the next submission.
 
+### [2026-06-02 16:50] - core_claim
+- Robustness-selection job `b752aaed-a62` improved fixed noisy `s=0.1 sigma` fidelity from `0.6114` to `0.6409`.
+- The main full-parameter score remained above baseline but slipped to `0.8106`; increasing the noisy-validation selection weight for one more run.
+
 ## Stop Justification
 - Not stopped; submitting another run to improve robustness beyond the core claim.

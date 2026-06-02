@@ -21,6 +21,8 @@
 - Audit update: raw normalized `r20` is a poor sigmoid target because it scales as `s^4` and becomes extremely small in the sub-diffraction range. The current submitted code uses the q-th root of each normalized HG ratio, then raises the predicted channel back to the q power before applying the Eq. 7 `r20` inversion.
 - Job `454432a5-fed` completed the q-th-root HG-ratio run. The corrected method reached `fidelity_s_ge_006=0.8155` on full source-parameter uncertainty, close to the paper target `0.82` and above the direct-centroid baseline `0.7163`; this restores `core_claim`.
 - The same corrected run scored `0.6114` mean fidelity on fixed noisy `s=0.1 sigma`, still above direct centroid (`0.4166`) but below the paper target (`0.90`) and below the earlier less-faithful target run. The next run selects checkpoints using both full-parameter and noisy validation metrics.
+- Job `b752aaed-a62` completed the combined-selection run. It improved fixed noisy `s=0.1 sigma` fidelity to `0.6409`, but reduced full-parameter `fidelity_s_ge_006` to `0.8106`; this still supports `core_claim` but is not a clean `core_claim_plus`.
+- The next run increases the noisy-validation term in checkpoint selection from `0.5x` to `1.0x`, based on the validation trace showing earlier epochs have stronger noisy robustness while retaining acceptable full-parameter fidelity.
 
 ## Remaining
 
@@ -37,6 +39,7 @@
 - The current submitted run is expected to be more faithful to the paper's parameter-decoupling computation, but its reproduced scores are not yet known.
 - The previous `scores.json` is stale relative to the latest target-conditioning fix; a new job is required before restoring `core_claim`.
 - After `454432a5-fed`, `scores.json` is current for the q-th-root HG-ratio target. Further work is focused on improving robustness enough to justify `core_claim_plus`.
+- After `b752aaed-a62`, `scores.json` is current for the combined-selection checkpoint. Robustness improved but remains the limiting result.
 
 ## Deviations from Paper
 
