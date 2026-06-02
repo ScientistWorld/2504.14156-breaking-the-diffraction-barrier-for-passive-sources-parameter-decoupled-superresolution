@@ -22,7 +22,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--epochs", type=int, default=7)
     p.add_argument("--batch-size", type=int, default=256)
     p.add_argument("--lr", type=float, default=1e-3)
-    p.add_argument("--primary-margin", type=float, default=0.01)
+    p.add_argument("--primary-margin", type=float, default=0.0)
     p.add_argument("--pixels", type=int, default=38)
     p.add_argument("--seed", type=int, default=7)
     p.add_argument("--checkpoint", default="checkpoints/physics_cnn.pt")
@@ -81,9 +81,9 @@ def main() -> None:
             total += loss.item() * xb.size(0)
         val_metrics = evaluate_arrays(model, val, device, prefix="val")
         val_metrics.update(evaluate_arrays(model, noise_val, device, prefix="noise_val"))
-        # Primary validation fidelity remains the gate. The final selection can
-        # prefer a noise-robust checkpoint only if it stays close to the best
-        # full-parameter validation score.
+        # Primary validation fidelity remains the production selector. A
+        # positive margin can be used for exploratory robustness sweeps, but
+        # the default preserves the paper's main full-uncertainty claim.
         val_metrics["selection_metric"] = val_metrics["val_fidelity_s_ge_006"]
         val_metrics["train_loss"] = total / len(train_ds)
         val_metrics["epoch"] = epoch + 1
@@ -109,7 +109,10 @@ def main() -> None:
         best_epoch = int(selected["epoch"])
         best_metric = float(selected["metrics"]["val_fidelity_s_ge_006"])  # type: ignore[index]
         best_state = selected["state"]  # type: ignore[assignment]
-        selection_reason = f"noise_best_within_{args.primary_margin:.3f}_primary_margin"
+        if args.primary_margin <= 0:
+            selection_reason = "best_primary_full_uncertainty"
+        else:
+            selection_reason = f"noise_best_within_{args.primary_margin:.3f}_primary_margin"
 
     if best_state is not None:
         model.load_state_dict(best_state)

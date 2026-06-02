@@ -32,5 +32,10 @@
 - Full-parameter fidelity remained at the core-claim level (`fidelity_s_ge_006=0.8159`), and noisy fixed-separation fidelity improved slightly to `0.6512`.
 - The secondary fidelity is still well below the paper's `0.90` robustness target, so the milestone remains `core_claim`.
 
+### [2026-06-02 17:24] - core_claim
+- Job `42482a5a-fa9` tested near-primary, noise-aware checkpoint selection.
+- The noisy fixed-separation score improved to `0.7148`, but full-parameter `fidelity_s_ge_006` fell to `0.8086`, below the stronger restored core runs.
+- The selector has been changed back to primary-metric selection by default, and a recovery job is being submitted before wrap-up.
+
 ## Stop Justification
-- Not stopped. A near-primary checkpoint selection job is being submitted to test whether secondary noise robustness can improve without losing the core result.
+- Not stopped. A recovery job is being submitted with primary-metric checkpoint selection restored.

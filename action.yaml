@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: core_claim
-notes: "Run the full pipeline with near-primary, noise-aware checkpoint selection to test whether secondary robustness improves while preserving the restored core claim."
+notes: "Recovery run with primary-metric checkpoint selection restored after the near-primary robustness selector reduced the main full-uncertainty score."

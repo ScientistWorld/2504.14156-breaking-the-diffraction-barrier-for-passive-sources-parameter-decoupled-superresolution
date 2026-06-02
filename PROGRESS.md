@@ -13,7 +13,8 @@
 - The same job scored `mean_fidelity=0.7694` on the ideal-source setting and `0.6411` on the noisy fixed-`s=0.1 sigma` setting. These are honest secondary diagnostics and are below the paper's `0.90` targets, so the restored milestone is `core_claim`.
 - The current code now attempts one bounded improvement: inference aggregates the nonconstant six-mode ratio channels with a median before applying the `r20` inversion, preserving the HG-ratio computation while using more of the paper's six-neuron head.
 - Job `4e0f39f1-8ea` completed the median six-mode aggregation run. It kept the main full-parameter result at `fidelity_s_ge_006=0.8159` and improved noisy fixed-separation fidelity from `0.6411` to `0.6512`, but ideal-source fidelity decreased to `0.7622`; this is still `core_claim`, not `core_claim_plus`.
-- The next submitted run changes checkpoint selection: among epochs within `0.01` validation fidelity of the best full-parameter checkpoint, it selects the checkpoint with the strongest noisy-validation fidelity. This is intended to improve the paper's noise-robustness constraint without abandoning the main full-uncertainty claim.
+- Job `42482a5a-fa9` completed the near-primary, noise-aware checkpoint-selection run. It improved fixed noisy `s=0.1 sigma` fidelity to `0.7148`, but reduced the primary full-parameter result to `fidelity_s_ge_006=0.8086`, so it is not a better final reproduction than the restored primary runs.
+- The current submitted run restores primary-metric checkpoint selection by default. Robustness-aware selection remains available through `--primary-margin`, but production runs now save the checkpoint that maximizes the full source-parameter validation fidelity.
 - Current turn update: an audit found that the prior target encoding included odd/even HG ratios, but the paper's parameter decoupling only holds for same-parity mode ratios. The code now supervises the six-output CNN with valid same-parity HG-ratio inversions and the evaluator no longer trusts method-produced ground-truth arrays. A new job is required before claiming this corrected implementation above `method_runs`.
 - Job `5be49588-d1a` ran end-to-end, validating the environment and writing scores.
 - Direct-imaging baseline scores showed the evaluator and synthetic data are functional: ideal-source mean fidelity was `0.970`, full-parameter fidelity for `s>=0.06` was `0.716`, and noise-robustness mean fidelity was `0.417`.
@@ -55,6 +56,7 @@
 - After `a413e986-49a`, `scores.json` is current for the restored primary-metric checkpoint and is the final reported reproduction result.
 - Continuation audit after milestone reset found that `scores.json` predated the same-parity target correction and that the previous target computation was too close to direct separation regression. The target/decoder path now explicitly uses the paper's HG ratio computation, and job `faae8b45-8af` generated valid scores for that code.
 - Median aggregation improved the noise setting only slightly. The current checkpoint selector now uses noisy validation as a secondary criterion while preserving near-best primary validation fidelity.
+- Job `42482a5a-fa9` showed that the near-primary noise selector improves the secondary noise diagnostic at the cost of the main result. The default selector has therefore been reset to choose the best primary full-uncertainty checkpoint.
 
 ## Deviations from Paper
 
