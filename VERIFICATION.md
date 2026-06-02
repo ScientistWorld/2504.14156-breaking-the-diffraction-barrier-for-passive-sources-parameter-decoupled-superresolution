@@ -1,21 +1,22 @@
 # Verification Report
 
 ## Initial Assessment
-The workspace started at `core_claim` with a working reproduction pipeline and prior GPU results. The claimed milestone was justified: the implemented method runs end-to-end and reaches `fidelity_s_ge_006 = 0.8161` on the full source-parameter uncertainty benchmark, close to the paper's reported 0.82 and above the direct-imaging baseline.
+The workspace claimed `core_claim`. During verification I found an unrun, stale follow-up change that had diverged the code and milestone bookkeeping from the already validated score artifacts; I reverted that change and rechecked the restored reproduction. After restoration, the claimed milestone is justified: `scores.json` reports `fidelity_s_ge_006 = 0.8161` on the full source-parameter uncertainty benchmark, close to the paper's reported 0.82 and above the direct-imaging baseline.
 
 ## Issues Found
-- Minor: `scores.json` and `baseline_scores.json` initially omitted some non-primary metrics defined in `reference.json`.
-- Minor: method-safe guidance in `scoring/DIRECTION.md` and related docs exposed implementation-specific wording that was too detailed for from-scratch agents.
-- Minor: `validate.py --compare` warns that train/test evaluators regenerate fixed labels from seeds. I reviewed the code: they still read method prediction artifacts and do not import or rerun `method/`, so this is a heuristic warning rather than a blocking issue.
+- Minor: `scripts/evaluate.sh` had a stale comment describing the wrong `scores.json` schema.
+- Minor: `scripts/run.sh` refreshed existing ignored prediction artifacts rather than exercising the end-to-end reproduction path from source.
+- Minor: `validate.py --compare` warns that train/test evaluators regenerate fixed labels from seeds. I reviewed the design: those evaluators still read method prediction artifacts and do not import or rerun `method/`, so this is a heuristic warning rather than a blocking issue.
 
 ## Fixes Applied
-- Updated `eval/evaluate.py` so the official evaluator writes the complete metric set: `low_s_fidelity`, `worst_nuisance_quadrant_fidelity`, and `p90_abs_error` where applicable.
-- Refreshed `scoring/scores.json`, `scoring/baseline_scores.json`, `scoring/scores_train.json`, and `scoring/scores_test.json` through a CPU container job.
-- Removed template text and implementation-specific wording from method-agnostic and method-safe documentation.
+- Reverted the stale unrun code change so the checked-in method matches the validated `core_claim` run.
+- Corrected the `scripts/evaluate.sh` output-contract comment to match the actual `experiments -> results -> method -> metrics` schema.
+- Updated `scripts/run.sh` to call `scripts/reproduce.sh`, then refresh train/test scores and run validation.
+- Removed generated root `__pycache__` files from the workspace.
 - Re-ran `python validate.py --compare`; all checks passed.
 
 ## Final Judgment
-The workspace is ready to serve as a research gym for the reproduced scope. It cleanly separates data/eval from method code, uses procedural data without external downloads, and provides reusable artifact-based evaluation for future methods. The main limitation is scientific scope: it reproduces the core synthetic full-uncertainty claim, not the paper's experimental MZ/SLM validation or stronger secondary robustness claims.
+The workspace is ready to serve as a research gym for the reproduced scope. The problem/evaluation documents are method-agnostic, `eval/` and `data/` do not import from `method/`, scoring uses scientific quantities rather than reproduction-error metrics or wall-clock time, and the train/test scoring artifacts enumerate the same methods. The main limitation is scientific scope: this is a synthetic-data core-claim reproduction, not the paper's laboratory MZ/SLM validation or stronger secondary robustness results.
 
 - Milestone: core_claim
 - Ready for gym use: yes

@@ -9,9 +9,12 @@
 # this script to evaluate their results.
 #
 # OUTPUT CONTRACT: This script MUST write scoring/scores.json containing
-# a JSON dict nested by experiment, e.g.:
-#   {"imagenet_classification": {"top1_accuracy": 82.1, "top5_accuracy": 94.8}}
-# Experiment and metric names must match the keys in scoring/reference.json.
+# a JSON dict nested by experiment and method, e.g.:
+#   {"experiments": {"synthetic_full_parameter_uncertainty": {
+#      "results": {"method_name": {"fidelity_s_ge_006": 0.82}}
+#   }}}
+# Experiment, method, and metric names should match scoring/reference.json
+# where applicable.
 # This file is read by the system for automated comparison.
 #
 # Example usage:

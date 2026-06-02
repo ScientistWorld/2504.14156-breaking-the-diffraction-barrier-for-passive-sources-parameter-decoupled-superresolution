@@ -5,4 +5,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Final verification passed at core_claim; score artifacts refreshed with complete metrics and method-agnostic docs cleaned."
+notes: "Final verification passed at core_claim; workspace ready for synthetic-data gym use."
