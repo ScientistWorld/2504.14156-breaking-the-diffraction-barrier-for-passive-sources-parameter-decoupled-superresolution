@@ -38,19 +38,21 @@ def ratio_targets(
     sigma: float = 1.0,
     max_separation: float = 0.50,
 ) -> np.ndarray:
-    """Sigmoid-friendly HG-ratio targets.
+    """Sigmoid-friendly normalized HG-ratio targets.
 
-    The paper estimates s from r_20=p_2/p_0 via s=4*sigma*(2*r_20)**1/4.
-    Direct r_20 values are extremely small in the sub-diffraction regime. The
-    paper also constrains sigmoid outputs to [0,1], so we train on the inverse
-    Eq. 7 transform normalized by the training range:
-    y = (s/(4*sigma)) / (s_max/(4*sigma)) = s/s_max.
-    The value is still the HG-ratio inversion target, just scaled to avoid
-    sigmoid saturation in the sub-diffraction range.
+    Eq. 6 makes the nuisance-independent targets eta_q(s)/eta_0(s)=Q^q/q!.
+    The raw ratios are tiny for sub-diffraction separations, so each ratio is
+    divided by its value at the maximum training separation. This preserves the
+    paper's HG-ratio computation while keeping sigmoid targets in [0, 1].
     """
-    s = np.asarray(separation, dtype=np.float32)
-    y = np.clip(s / max_separation, 0.0, 1.0)
-    return np.repeat(y[..., None].astype(np.float32), modes, axis=-1)
+    eta = hg_eta(separation, modes=modes, sigma=sigma).astype(np.float32)
+    ratios = eta / np.maximum(eta[..., :1], 1e-30)
+    max_eta = hg_eta(np.asarray([max_separation], dtype=np.float32), modes=modes, sigma=sigma)[0]
+    max_ratios = max_eta / np.maximum(max_eta[0], 1e-30)
+    max_ratios[0] = 1.0
+    targets = ratios / np.maximum(max_ratios, 1e-30)
+    targets[..., 0] = 1.0
+    return np.clip(targets, 0.0, 1.0).astype(np.float32)
 
 
 def separation_from_ratio_targets(
@@ -60,7 +62,15 @@ def separation_from_ratio_targets(
     max_separation: float = 0.50,
 ) -> np.ndarray:
     pred = np.asarray(pred, dtype=np.float32)
-    return np.clip(max_separation * pred[..., mode], 0.0, None)
+    max_eta = hg_eta(np.asarray([max_separation], dtype=np.float32), modes=max(mode + 1, 6), sigma=sigma)[0]
+    max_ratio = float(max_eta[mode] / max(max_eta[0], 1e-30))
+    ratio = np.clip(pred[..., mode], 0.0, 1.0) * max_ratio
+    # Eq. 7 with m=2,n=0: s = 4 sigma (2 r_20)^(1/4).
+    if mode == 2:
+        return (4.0 * sigma * np.power(np.maximum(2.0 * ratio, 0.0), 0.25)).astype(np.float32)
+    q_factorial = float(np.prod(np.arange(1, mode + 1))) if mode > 1 else 1.0
+    q_value = np.power(np.maximum(ratio * q_factorial, 0.0), 1.0 / max(mode, 1))
+    return (4.0 * sigma * np.sqrt(q_value)).astype(np.float32)
 
 
 def sample_params(

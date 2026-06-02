@@ -17,6 +17,7 @@
 - Job `c36c80c9-fb4` completed the best-checkpoint, small-separation-weighted run. Full nuisance-parameter fidelity remained above direct imaging (`0.807` versus `0.716` for `s>=0.06`), and noisy fixed-separation fidelity improved to `0.706` versus `0.417` for direct imaging.
 - The final validated `scores.json` supports `core_claim_plus`: the core claim holds on the main full-uncertainty setting and on an additional noisy setting. It does not reproduce the ideal-source secondary result, where direct imaging remains stronger in this scaled benchmark.
 - The direct-centroid baseline is retained as a local diagnostic in `scoring/baseline_scores.json`. It is not included in `scoring/reference.json` because the paper does not report direct-centroid baseline numbers for these experiments.
+- Integrity correction for the next run: the prior CNN target was normalized separation, which was too close to generic regression. The current code trains the six sigmoid outputs on normalized HG ratios `eta_q/eta_0` from Eq. 6 and recovers separation from the scaled `r20` channel using Eq. 7. The milestone has been conservatively reset to `method_runs` until the corrected job completes.
 
 ## Remaining
 
@@ -30,6 +31,7 @@
 - The transformed HG-ratio value was still too close to zero for sigmoid training, so it is now normalized by the maximum training separation and inverted back during prediction.
 - Best validation checkpoint selection and sub-diffraction-weighted loss were added after `core_claim` to address the remaining low-separation and secondary-setting gaps.
 - The final weighted run improved noise robustness but slightly reduced the full-parameter fidelity relative to the previous run. The resulting score is still above baseline and still supports the central claim.
+- The current submitted run is expected to be more faithful to the paper's parameter-decoupling computation, but its reproduced scores are not yet known.
 
 ## Deviations from Paper
 
