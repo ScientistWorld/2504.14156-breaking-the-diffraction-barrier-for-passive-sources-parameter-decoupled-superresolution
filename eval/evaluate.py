@@ -7,6 +7,8 @@ from pathlib import Path
 
 import numpy as np
 
+from data.eval_sets import labels_for_config
+
 
 EXPERIMENT_MAP = {
     "full_parameter_uncertainty": "synthetic_full_parameter_uncertainty",
@@ -23,7 +25,7 @@ def score_file(path: Path) -> dict[str, dict[str, float]]:
     data = np.load(path)
     out: dict[str, dict[str, float]] = {}
     for prefix, exp_name in EXPERIMENT_MAP.items():
-        true = data[f"{prefix}_true_s"]
+        true = labels_for_config(prefix)["true_s"]
         pred = np.clip(data[f"{prefix}_pred_s"], 0.0, 2.0)
         f = fidelity(pred, true)
         mask006 = true >= 0.06
@@ -61,4 +63,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
+from data.eval_sets import EVAL_CONFIGS
 from data.two_source import make_dataset
 
 
@@ -34,16 +35,11 @@ def main() -> None:
     p.add_argument("--predictions", default="checkpoints/direct_centroid_predictions.npz")
     p.add_argument("--pixels", type=int, default=38)
     args = p.parse_args()
-    configs = {
-        "full_parameter_uncertainty": dict(gamma_mode="random", balance_mode="random", phase_mode="random", orientation=True, centroid_jitter=0.075, augment=True),
-        "ideal_source": dict(gamma_mode="0.0", balance_mode="1.0", phase_mode="0.0", orientation=False, centroid_jitter=0.0, augment=False),
-        "noise_robust_s010": dict(gamma_mode="0.0", balance_mode="1.0", phase_mode="0.0", orientation=False, centroid_jitter=0.0, separation_min=0.10, separation_max=0.10, augment=True),
-    }
     arrays = {}
-    for name, kwargs in configs.items():
-        augment = kwargs.pop("augment")
-        data = make_dataset(3000, seed=1000 + len(name), pixels=args.pixels, **kwargs, augment=augment)
-        arrays[f"{name}_true_s"] = data["separation"]
+    for name, spec in EVAL_CONFIGS.items():
+        kwargs = dict(spec["kwargs"])
+        augment = bool(kwargs.pop("augment"))
+        data = make_dataset(int(spec["n"]), seed=int(spec["seed"]), pixels=args.pixels, **kwargs, augment=augment)
         arrays[f"{name}_pred_s"] = estimate_second_moment(data["images"])
     Path(args.predictions).parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(args.predictions, **arrays)
@@ -52,4 +48,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

@@ -7,6 +7,7 @@
 
 ## Results
 
+- Current turn update: an audit found that the prior target encoding included odd/even HG ratios, but the paper's parameter decoupling only holds for same-parity mode ratios. The code now supervises the six-output CNN with valid same-parity HG-ratio inversions and the evaluator no longer trusts method-produced ground-truth arrays. A new job is required before claiming this corrected implementation above `method_runs`.
 - Job `5be49588-d1a` ran end-to-end, validating the environment and writing scores.
 - Direct-imaging baseline scores showed the evaluator and synthetic data are functional: ideal-source mean fidelity was `0.970`, full-parameter fidelity for `s>=0.06` was `0.716`, and noise-robustness mean fidelity was `0.417`.
 - The first CNN run failed scientifically: predicted separations collapsed to zero, giving `0.000` fidelity for all CNN experiments. This was traced to a loss/target imbalance where a constant output channel dominated the six-neuron ratio head.
@@ -33,9 +34,11 @@
 
 ## Issues
 
+- The current scores remain from the previous q-th-root HG-ratio run. They are retained for history, but the corrected same-parity target implementation has not been scored yet.
 - The paper does not specify exact CNN layer counts, filter sizes, optimizer, batch size, or exact six-neuron target encoding. The implementation follows the described architecture family and preserves the HG-ratio computation used to recover separation.
 - First CNN target encoding made the separation-bearing outputs too easy to ignore; the target has been revised so all six outputs carry the stable transformed HG-ratio value.
 - The transformed HG-ratio value was still too close to zero for sigmoid training, so it is now normalized by the maximum training separation and inverted back during prediction.
+- The latest target fix removes invalid odd/even mode ratios and uses only ratios whose nuisance terms cancel under Eq. 6.
 - Best validation checkpoint selection and sub-diffraction-weighted loss were added after `core_claim` to address the remaining low-separation and secondary-setting gaps.
 - The final weighted run improved noise robustness but slightly reduced the full-parameter fidelity relative to the previous run. The resulting score is still above baseline and still supports the central claim.
 - The current submitted run is expected to be more faithful to the paper's parameter-decoupling computation, but its reproduced scores are not yet known.

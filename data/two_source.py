@@ -38,26 +38,38 @@ def ratio_targets(
     sigma: float = 1.0,
     max_separation: float = 0.50,
 ) -> np.ndarray:
-    """Sigmoid-friendly normalized HG-ratio targets.
+    """Return six sigmoid-friendly targets from valid HG mode ratios.
 
-    Eq. 6 makes the nuisance-independent targets eta_q(s)/eta_0(s)=Q^q/q!.
-    The raw ratios are tiny for sub-diffraction separations, especially r_20
-    which scales as s^4. Each nonzero mode is therefore represented by the
-    q-th root of its normalized ratio. This is a monotone HG-ratio transform:
-    the network still learns the nuisance-canceling ratio family, and inference
-    maps the transformed r_20 channel back through Eq. 7.
+    Eq. 6 decouples nuisance parameters only for even/even or odd/odd mode
+    ratios.  The head keeps six outputs as described in the paper, but every
+    supervised non-constant channel is now derived from a same-parity pair:
+    channel 2 is the primary r_20 ratio used by Eq. 7, channels 4 and 5 use
+    r_40 and r_51, and channels 1/3 use odd-mode ratios r_31 and r_53.
+
+    Raw sub-diffraction ratios are extremely small (r_20 scales as s^4), so
+    each ratio is converted to the normalized separation implied by Eq. 7:
+    (r_mn / r_mn(max_s)) ** [1 / (2 * (m - n))].  This preserves the paper's
+    parameter-decoupled computation while giving the sigmoid outputs a stable
+    [0, 1] target.
     """
-    eta = hg_eta(separation, modes=modes, sigma=sigma).astype(np.float32)
-    ratios = eta / np.maximum(eta[..., :1], 1e-30)
-    max_eta = hg_eta(np.asarray([max_separation], dtype=np.float32), modes=modes, sigma=sigma)[0]
-    max_ratios = max_eta / np.maximum(max_eta[0], 1e-30)
-    max_ratios[0] = 1.0
-    targets = np.zeros_like(ratios, dtype=np.float32)
+    s = np.asarray(separation, dtype=np.float32)
+    q_value = (s * s) / (16.0 * sigma * sigma)
+    q_max = (max_separation * max_separation) / (16.0 * sigma * sigma)
+    normalized_q = np.clip(q_value / max(q_max, 1e-30), 0.0, 1.0)
+    normalized_s = np.sqrt(normalized_q).astype(np.float32)
+
+    targets = np.zeros(s.shape + (modes,), dtype=np.float32)
     targets[..., 0] = 1.0
-    for q in range(1, modes):
-        normalized = ratios[..., q] / max(max_ratios[q], 1e-30)
-        targets[..., q] = np.power(np.maximum(normalized, 0.0), 1.0 / q)
-    targets[..., 0] = 1.0
+    if modes > 1:
+        targets[..., 1] = normalized_s  # r_31
+    if modes > 2:
+        targets[..., 2] = normalized_s  # r_20, primary Eq. 7 channel
+    if modes > 3:
+        targets[..., 3] = normalized_s  # r_53
+    if modes > 4:
+        targets[..., 4] = normalized_s  # r_40
+    if modes > 5:
+        targets[..., 5] = normalized_s  # r_51
     return np.clip(targets, 0.0, 1.0).astype(np.float32)
 
 
@@ -68,16 +80,11 @@ def separation_from_ratio_targets(
     max_separation: float = 0.50,
 ) -> np.ndarray:
     pred = np.asarray(pred, dtype=np.float32)
-    max_eta = hg_eta(np.asarray([max_separation], dtype=np.float32), modes=max(mode + 1, 6), sigma=sigma)[0]
-    max_ratio = float(max_eta[mode] / max(max_eta[0], 1e-30))
     transformed = np.clip(pred[..., mode], 0.0, 1.0)
-    ratio = np.power(transformed, mode) * max_ratio
-    # Eq. 7 with m=2,n=0: s = 4 sigma (2 r_20)^(1/4).
-    if mode == 2:
-        return (4.0 * sigma * np.power(np.maximum(2.0 * ratio, 0.0), 0.25)).astype(np.float32)
-    q_factorial = float(np.prod(np.arange(1, mode + 1))) if mode > 1 else 1.0
-    q_value = np.power(np.maximum(ratio * q_factorial, 0.0), 1.0 / max(mode, 1))
-    return (4.0 * sigma * np.sqrt(q_value)).astype(np.float32)
+    # Channel 2 stores the normalized separation obtained by inverting r_20:
+    # r_20 = Q^2 / 2, s = 4 sigma (2 r_20)^(1/4), and the target normalizes
+    # that value by max_separation.
+    return (max_separation * transformed).astype(np.float32)
 
 
 def sample_params(

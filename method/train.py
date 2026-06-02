@@ -10,6 +10,7 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader, TensorDataset
 
+from data.eval_sets import EVAL_CONFIGS
 from data.two_source import make_dataset, separation_from_ratio_targets
 from method.model import PhysicsInformedCNN
 
@@ -70,7 +71,7 @@ def main() -> None:
             yb = yb.to(device)
             sb = sb.to(device)
             pred = model(xb)
-            per_sample_loss = (pred[:, 1:] - yb[:, 1:]).pow(2).mean(dim=1)
+            per_sample_loss = torch.nn.functional.smooth_l1_loss(pred[:, 1:], yb[:, 1:], reduction="none").mean(dim=1)
             # The superresolution claim lives at sub-diffraction separations,
             # so keep those examples visible in the six-ratio regression loss.
             small_sep_weight = 1.0 + 2.0 * (1.0 - torch.clamp(sb / 0.5, min=0.0, max=1.0))
@@ -126,26 +127,20 @@ def evaluate_arrays(model: PhysicsInformedCNN, data: dict[str, np.ndarray], devi
 
 
 def write_predictions(model: PhysicsInformedCNN, out_path: str, pixels: int, device: torch.device) -> None:
-    configs = {
-        "full_parameter_uncertainty": dict(gamma_mode="random", balance_mode="random", phase_mode="random", orientation=True, centroid_jitter=0.075),
-        "ideal_source": dict(gamma_mode="0.0", balance_mode="1.0", phase_mode="0.0", orientation=False, centroid_jitter=0.0),
-        "noise_robust_s010": dict(gamma_mode="0.0", balance_mode="1.0", phase_mode="0.0", orientation=False, centroid_jitter=0.0, separation_min=0.10, separation_max=0.10),
-    }
     arrays = {}
     model.eval()
-    for name, kwargs in configs.items():
-        data = make_dataset(3000, seed=1000 + len(name), pixels=pixels, augment=(name != "ideal_source"), **kwargs)
+    for name, spec in EVAL_CONFIGS.items():
+        kwargs = dict(spec["kwargs"])
+        augment = bool(kwargs.pop("augment"))
+        data = make_dataset(int(spec["n"]), seed=int(spec["seed"]), pixels=pixels, augment=augment, **kwargs)
         with torch.no_grad():
             x = torch.from_numpy(data["images"][:, None, :, :]).to(device)
             pred = []
             for start in range(0, len(x), 512):
                 pred.append(model(x[start : start + 512]).cpu().numpy())
         pred = np.concatenate(pred, axis=0)
-        arrays[f"{name}_true_s"] = data["separation"]
         arrays[f"{name}_pred_s"] = separation_from_ratio_targets(pred)
         arrays[f"{name}_pred_modes"] = pred
-        arrays[f"{name}_gamma_abs"] = data["gamma_abs"]
-        arrays[f"{name}_balance"] = data["balance"]
     Path(out_path).parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(out_path, **arrays)
 
