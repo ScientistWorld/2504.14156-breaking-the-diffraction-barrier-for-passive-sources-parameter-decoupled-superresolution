@@ -27,5 +27,10 @@
 - The method reached `fidelity_s_ge_006=0.8162` on the full source-parameter uncertainty benchmark, close to the paper's `0.82` target and above direct centroid's `0.7163`.
 - Secondary synthetic settings remain below the paper's reported values, so the current milestone is `core_claim`, not `core_claim_plus`.
 
+### [2026-06-02 17:14] - core_claim
+- Job `4e0f39f1-8ea` tested median aggregation across the nonconstant six-mode HG-ratio channels.
+- Full-parameter fidelity remained at the core-claim level (`fidelity_s_ge_006=0.8159`), and noisy fixed-separation fidelity improved slightly to `0.6512`.
+- The secondary fidelity is still well below the paper's `0.90` robustness target, so the milestone remains `core_claim`.
+
 ## Stop Justification
-- Not stopped. A multi-ratio inference improvement job is being submitted.
+- Not stopped. A near-primary checkpoint selection job is being submitted to test whether secondary noise robustness can improve without losing the core result.

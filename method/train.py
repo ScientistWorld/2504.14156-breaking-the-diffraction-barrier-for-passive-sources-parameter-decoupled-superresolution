@@ -22,6 +22,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--epochs", type=int, default=7)
     p.add_argument("--batch-size", type=int, default=256)
     p.add_argument("--lr", type=float, default=1e-3)
+    p.add_argument("--primary-margin", type=float, default=0.01)
     p.add_argument("--pixels", type=int, default=38)
     p.add_argument("--seed", type=int, default=7)
     p.add_argument("--checkpoint", default="checkpoints/physics_cnn.pt")
@@ -60,9 +61,7 @@ def main() -> None:
     model = PhysicsInformedCNN(pixels=args.pixels).to(device)
     opt = torch.optim.Adam(model.parameters(), lr=args.lr)
     history = []
-    best_metric = -float("inf")
-    best_epoch = 0
-    best_state: dict[str, torch.Tensor] | None = None
+    checkpoints: list[dict[str, object]] = []
     for epoch in range(args.epochs):
         model.train()
         total = 0.0
@@ -82,26 +81,43 @@ def main() -> None:
             total += loss.item() * xb.size(0)
         val_metrics = evaluate_arrays(model, val, device, prefix="val")
         val_metrics.update(evaluate_arrays(model, noise_val, device, prefix="noise_val"))
-        # Select by the primary paper claim: fidelity under full source-parameter
-        # uncertainty. The noisy fixed-separation split is logged as a diagnostic
-        # because over-weighting it selected weaker main-claim checkpoints.
+        # Primary validation fidelity remains the gate. The final selection can
+        # prefer a noise-robust checkpoint only if it stays close to the best
+        # full-parameter validation score.
         val_metrics["selection_metric"] = val_metrics["val_fidelity_s_ge_006"]
         val_metrics["train_loss"] = total / len(train_ds)
         val_metrics["epoch"] = epoch + 1
         history.append(val_metrics)
         print(json.dumps(val_metrics), flush=True)
-        if val_metrics["selection_metric"] > best_metric:
-            best_metric = val_metrics["selection_metric"]
-            best_epoch = epoch + 1
-            best_state = copy.deepcopy({k: v.detach().cpu() for k, v in model.state_dict().items()})
+        checkpoints.append(
+            {
+                "epoch": epoch + 1,
+                "metrics": val_metrics,
+                "state": copy.deepcopy({k: v.detach().cpu() for k, v in model.state_dict().items()}),
+            }
+        )
+
+    best_epoch = 0
+    best_metric = -float("inf")
+    best_state: dict[str, torch.Tensor] | None = None
+    selection_reason = "no_checkpoint"
+    if checkpoints:
+        best_primary = max(float(item["metrics"]["val_fidelity_s_ge_006"]) for item in checkpoints)  # type: ignore[index]
+        threshold = best_primary - args.primary_margin
+        eligible = [item for item in checkpoints if float(item["metrics"]["val_fidelity_s_ge_006"]) >= threshold]  # type: ignore[index]
+        selected = max(eligible, key=lambda item: float(item["metrics"]["noise_val_fidelity_mean"]))  # type: ignore[index]
+        best_epoch = int(selected["epoch"])
+        best_metric = float(selected["metrics"]["val_fidelity_s_ge_006"])  # type: ignore[index]
+        best_state = selected["state"]  # type: ignore[assignment]
+        selection_reason = f"noise_best_within_{args.primary_margin:.3f}_primary_margin"
 
     if best_state is not None:
         model.load_state_dict(best_state)
 
     ckpt = Path(args.checkpoint)
     ckpt.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"model": model.state_dict(), "args": vars(args), "history": history, "best_epoch": best_epoch, "best_metric": best_metric}, ckpt)
-    print(json.dumps({"selected_epoch": best_epoch, "selected_metric": best_metric}), flush=True)
+    torch.save({"model": model.state_dict(), "args": vars(args), "history": history, "best_epoch": best_epoch, "best_metric": best_metric, "selection_reason": selection_reason}, ckpt)
+    print(json.dumps({"selected_epoch": best_epoch, "selected_metric": best_metric, "selection_reason": selection_reason}), flush=True)
     write_predictions(model, args.predictions, args.pixels, device)
 
 
