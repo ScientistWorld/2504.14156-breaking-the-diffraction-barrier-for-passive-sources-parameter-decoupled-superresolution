@@ -4,7 +4,10 @@
       "results": {
         "physics_informed_cnn": {
           "fidelity_s_ge_006": 0.8161328434944153,
-          "mean_fidelity": 0.7749741077423096
+          "low_s_fidelity": 0.3037854731082916,
+          "mean_fidelity": 0.7749741077423096,
+          "p90_abs_error": 0.19267122447490692,
+          "worst_nuisance_quadrant_fidelity": 0.7514957189559937
         }
       }
     },
@@ -12,7 +15,9 @@
       "results": {
         "physics_informed_cnn": {
           "fidelity_s_ge_006": 0.8095061182975769,
-          "mean_fidelity": 0.7712801694869995
+          "low_s_fidelity": 0.3152056336402893,
+          "mean_fidelity": 0.7712801694869995,
+          "p90_abs_error": 0.1818593442440033
         }
       }
     },
@@ -20,7 +25,8 @@
       "results": {
         "physics_informed_cnn": {
           "fidelity_s_ge_006": 0.6463204622268677,
-          "mean_fidelity": 0.6463204622268677
+          "mean_fidelity": 0.6463204622268677,
+          "p90_abs_error": 0.14953291416168213
         }
       }
     }
