@@ -3,24 +3,24 @@
     "synthetic_full_parameter_uncertainty": {
       "results": {
         "physics_informed_cnn": {
-          "fidelity_s_ge_006": 0.8086098432540894,
-          "mean_fidelity": 0.7713807821273804
+          "fidelity_s_ge_006": 0.8161328434944153,
+          "mean_fidelity": 0.7749741077423096
         }
       }
     },
     "synthetic_ideal_source": {
       "results": {
         "physics_informed_cnn": {
-          "fidelity_s_ge_006": 0.780663788318634,
-          "mean_fidelity": 0.7488781213760376
+          "fidelity_s_ge_006": 0.8095061182975769,
+          "mean_fidelity": 0.7712801694869995
         }
       }
     },
     "synthetic_noise_robustness": {
       "results": {
         "physics_informed_cnn": {
-          "fidelity_s_ge_006": 0.7148174047470093,
-          "mean_fidelity": 0.7148174047470093
+          "fidelity_s_ge_006": 0.6463204622268677,
+          "mean_fidelity": 0.6463204622268677
         }
       }
     }
