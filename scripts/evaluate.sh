@@ -28,5 +28,6 @@ mkdir -p scoring
 
 METHOD_NAME="${1:-physics_informed_cnn}"
 PREDICTIONS="${2:-checkpoints/physics_cnn_predictions.npz}"
+SCORES_PATH="${3:-scoring/scores.json}"
 
-python -m eval.evaluate --method-name "$METHOD_NAME" --predictions "$PREDICTIONS" --scores scoring/scores.json
+python -m eval.evaluate --method-name "$METHOD_NAME" --predictions "$PREDICTIONS" --scores "$SCORES_PATH"

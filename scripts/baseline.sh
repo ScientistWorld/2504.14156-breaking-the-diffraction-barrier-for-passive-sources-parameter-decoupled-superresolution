@@ -18,4 +18,4 @@ set -e
 cd /home/user
 
 python -m baseline.direct_centroid --predictions checkpoints/direct_centroid_predictions.npz
-bash scripts/evaluate.sh direct_centroid checkpoints/direct_centroid_predictions.npz
+bash scripts/evaluate.sh direct_centroid checkpoints/direct_centroid_predictions.npz scoring/baseline_scores.json

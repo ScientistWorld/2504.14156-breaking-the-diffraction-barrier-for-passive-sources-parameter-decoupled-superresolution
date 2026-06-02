@@ -16,6 +16,7 @@
 - The ideal-source secondary setting remains weaker than direct imaging (`0.813` versus `0.970` fidelity), so the latest code now saves the best validation epoch and weights small-separation examples more heavily before another run.
 - Job `c36c80c9-fb4` completed the best-checkpoint, small-separation-weighted run. Full nuisance-parameter fidelity remained above direct imaging (`0.807` versus `0.716` for `s>=0.06`), and noisy fixed-separation fidelity improved to `0.706` versus `0.417` for direct imaging.
 - The final validated `scores.json` supports `core_claim_plus`: the core claim holds on the main full-uncertainty setting and on an additional noisy setting. It does not reproduce the ideal-source secondary result, where direct imaging remains stronger in this scaled benchmark.
+- The direct-centroid baseline is retained as a local diagnostic in `scoring/baseline_scores.json`. It is not included in `scoring/reference.json` because the paper does not report direct-centroid baseline numbers for these experiments.
 
 ## Remaining
 
