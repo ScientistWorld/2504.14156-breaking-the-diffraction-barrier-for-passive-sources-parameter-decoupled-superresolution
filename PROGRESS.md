@@ -9,6 +9,9 @@
 
 - Current continuation audit: the latest job artifacts still come from the older q-th-root HG-ratio implementation, so `scores.json` is stale relative to the post-reset code. A method-integrity audit also found that the current target function computed normalized separation directly while describing HG ratios. The code now explicitly constructs same-parity HG ratios from `eta_q/eta_n`, transforms them for stable sigmoid supervision, and decodes channel 2 by undoing the `r20` transform and applying Eq. 7. A fresh compute job is required before restoring `core_claim`.
 - Packaging audit update: the official `reference.json` has been reduced to the paper-backed fidelity metrics only. Earlier MAE and superresolution-factor entries were useful diagnostics but were not clearly reported numeric paper targets, so they are no longer part of the automated comparison.
+- Job `faae8b45-8af` completed the explicit same-parity HG-ratio run and passed the full validator. The method reached `fidelity_s_ge_006=0.8162` and `mean_fidelity=0.7748` on full source-parameter uncertainty, close to the paper's `0.82` fidelity target and above the direct-centroid baseline (`0.7163`, `0.6739`).
+- The same job scored `mean_fidelity=0.7694` on the ideal-source setting and `0.6411` on the noisy fixed-`s=0.1 sigma` setting. These are honest secondary diagnostics and are below the paper's `0.90` targets, so the restored milestone is `core_claim`.
+- The current code now attempts one bounded improvement: inference aggregates the nonconstant six-mode ratio channels with a median before applying the `r20` inversion, preserving the HG-ratio computation while using more of the paper's six-neuron head.
 - Current turn update: an audit found that the prior target encoding included odd/even HG ratios, but the paper's parameter decoupling only holds for same-parity mode ratios. The code now supervises the six-output CNN with valid same-parity HG-ratio inversions and the evaluator no longer trusts method-produced ground-truth arrays. A new job is required before claiming this corrected implementation above `method_runs`.
 - Job `5be49588-d1a` ran end-to-end, validating the environment and writing scores.
 - Direct-imaging baseline scores showed the evaluator and synthetic data are functional: ideal-source mean fidelity was `0.970`, full-parameter fidelity for `s>=0.06` was `0.716`, and noise-robustness mean fidelity was `0.417`.
@@ -36,20 +39,19 @@
 
 ## Issues
 
-- The current scores remain from the previous q-th-root HG-ratio run. They are retained for history, but the corrected same-parity target implementation has not been scored yet.
+- Resolved: job `faae8b45-8af` regenerated `scoring/scores.json` for the explicit same-parity HG-ratio implementation.
 - The paper does not specify exact CNN layer counts, filter sizes, optimizer, batch size, or exact six-neuron target encoding. The implementation follows the described architecture family and preserves the HG-ratio computation used to recover separation.
 - First CNN target encoding made the separation-bearing outputs too easy to ignore; the target has been revised so all six outputs carry the stable transformed HG-ratio value.
 - The transformed HG-ratio value was still too close to zero for sigmoid training, so it is now normalized by the maximum training separation and inverted back during prediction.
 - The latest target fix removes invalid odd/even mode ratios and uses only ratios whose nuisance terms cancel under Eq. 6.
 - Best validation checkpoint selection and sub-diffraction-weighted loss were added after `core_claim` to address the remaining low-separation and secondary-setting gaps.
 - The final weighted run improved noise robustness but slightly reduced the full-parameter fidelity relative to the previous run. The resulting score is still above baseline and still supports the central claim.
-- The current submitted run is expected to be more faithful to the paper's parameter-decoupling computation, but its reproduced scores are not yet known.
-- The previous `scores.json` is stale relative to the latest target-conditioning fix; a new job is required before restoring `core_claim`.
+- Resolved: the explicit same-parity target-conditioning fix has been scored and restores `core_claim`.
 - After `454432a5-fed`, `scores.json` is current for the q-th-root HG-ratio target. Further work is focused on improving robustness enough to justify `core_claim_plus`.
 - After `b752aaed-a62`, `scores.json` is current for the combined-selection checkpoint. Robustness improved but remains the limiting result.
 - After `1769c51f-55d`, `scores.json` reflects a robustness-heavy checkpoint that is not the best primary result. A recovery run is being submitted with primary-metric checkpoint selection restored.
 - After `a413e986-49a`, `scores.json` is current for the restored primary-metric checkpoint and is the final reported reproduction result.
-- Continuation audit after milestone reset found that `scores.json` predates the current same-parity target correction and that the previous target computation was still too close to direct separation regression. The current implementation has been tightened so the target/decoder path explicitly uses the paper's HG ratio computation, and the next job will generate the first valid scores for that code.
+- Continuation audit after milestone reset found that `scores.json` predated the same-parity target correction and that the previous target computation was too close to direct separation regression. The target/decoder path now explicitly uses the paper's HG ratio computation, and job `faae8b45-8af` generated valid scores for that code.
 
 ## Deviations from Paper
 

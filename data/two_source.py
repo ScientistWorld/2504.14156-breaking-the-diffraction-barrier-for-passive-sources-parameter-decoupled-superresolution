@@ -80,11 +80,17 @@ def ratio_targets(
 def separation_from_ratio_targets(
     pred: np.ndarray,
     sigma: float = 1.0,
-    mode: int = 2,
+    mode: int | None = None,
     max_separation: float = 0.50,
 ) -> np.ndarray:
     pred = np.asarray(pred, dtype=np.float32)
-    transformed = np.clip(pred[..., mode], 0.0, 1.0)
+    if mode is None:
+        # All non-constant channels are invertible transforms of valid same-parity
+        # HG ratios.  Use a robust aggregate of the six-mode head at inference
+        # rather than trusting a single noisy ratio estimate.
+        transformed = np.median(np.clip(pred[..., 1:], 0.0, 1.0), axis=-1)
+    else:
+        transformed = np.clip(pred[..., mode], 0.0, 1.0)
     q_max = (max_separation * max_separation) / (16.0 * sigma * sigma)
     # Channel 2 is the transformed same-parity ratio r_20/r_20(max_s).
     # Undo the target transform, then apply Eq. 7: r_20 = Q^2/2 and

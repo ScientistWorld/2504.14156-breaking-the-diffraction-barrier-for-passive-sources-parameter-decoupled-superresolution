@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim**
 
 ## Progress Log
 
@@ -22,5 +22,10 @@
 - Patched the target and decoder path to explicitly construct same-parity HG ratios from `eta_q`, transform them for stable sigmoid training, and invert the `r20` channel with Eq. 7.
 - Removed non-paper-reported convenience metrics from the official reference comparison.
 
+### [2026-06-02 17:09] - core_claim
+- Job `faae8b45-8af` ran the explicit same-parity HG-ratio implementation end-to-end and passed `validate.py --compare`.
+- The method reached `fidelity_s_ge_006=0.8162` on the full source-parameter uncertainty benchmark, close to the paper's `0.82` target and above direct centroid's `0.7163`.
+- Secondary synthetic settings remain below the paper's reported values, so the current milestone is `core_claim`, not `core_claim_plus`.
+
 ## Stop Justification
-- Not stopped. A corrected validation job is being submitted.
+- Not stopped. A multi-ratio inference improvement job is being submitted.
