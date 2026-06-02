@@ -26,5 +26,10 @@
 - That checkpoint degraded the primary full-parameter fidelity to `0.7985`, so it is not the best faithful core-claim result.
 - Restored checkpoint selection to the primary full-parameter validation metric while keeping noisy validation as a logged diagnostic; submitting a recovery run to refresh `scores.json`.
 
+### [2026-06-02 16:58] - core_claim
+- Recovery job `a413e986-49a` completed successfully.
+- Final corrected HG-ratio CNN score is `0.8164` fidelity for `s >= 0.06 sigma` on full source-parameter uncertainty, close to the paper's `0.82` and above the direct-centroid baseline `0.7163`.
+- Secondary ideal-source and noisy robustness scores remain below the paper's targets, so the final milestone is kept at `core_claim` rather than `core_claim_plus`.
+
 ## Stop Justification
-- Not stopped; submitting a recovery run to restore the strongest primary core-claim checkpoint.
+- Stopping at `core_claim`: the faithful paper-method implementation reproduces the central full-parameter robustness claim on the scaled synthetic benchmark, while secondary claims remain incomplete.

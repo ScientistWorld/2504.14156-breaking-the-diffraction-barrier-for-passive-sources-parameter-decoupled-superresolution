@@ -23,6 +23,8 @@
 - The same corrected run scored `0.6114` mean fidelity on fixed noisy `s=0.1 sigma`, still above direct centroid (`0.4166`) but below the paper target (`0.90`) and below the earlier less-faithful target run. The next run selects checkpoints using both full-parameter and noisy validation metrics.
 - Job `b752aaed-a62` completed the combined-selection run. It improved fixed noisy `s=0.1 sigma` fidelity to `0.6409`, but reduced full-parameter `fidelity_s_ge_006` to `0.8106`; this still supports `core_claim` but is not a clean `core_claim_plus`.
 - Job `1769c51f-55d` completed the stronger noisy-selection run. It improved fixed noisy `s=0.1 sigma` fidelity to `0.6572`, but reduced the primary full-parameter `fidelity_s_ge_006` to `0.7985`. This is worse than the faithful `454432a5-fed` core result, so the training code now selects checkpoints by the main full-parameter validation fidelity again while continuing to log noisy validation metrics.
+- Job `a413e986-49a` completed the recovery run with primary-metric checkpoint selection restored. Final `scores.json` reports `fidelity_s_ge_006=0.8164`, `mean_fidelity=0.7742`, and `mae=0.1016` for the full-parameter uncertainty benchmark, which supports the central paper claim on the scaled synthetic benchmark.
+- Final secondary scores are lower than the paper's reported values: ideal-source mean fidelity is `0.7711`, and fixed noisy `s=0.1 sigma` mean fidelity is `0.6179`. These are included as honest diagnostics, not claimed as reproduced secondary results.
 
 ## Remaining
 
@@ -41,6 +43,7 @@
 - After `454432a5-fed`, `scores.json` is current for the q-th-root HG-ratio target. Further work is focused on improving robustness enough to justify `core_claim_plus`.
 - After `b752aaed-a62`, `scores.json` is current for the combined-selection checkpoint. Robustness improved but remains the limiting result.
 - After `1769c51f-55d`, `scores.json` reflects a robustness-heavy checkpoint that is not the best primary result. A recovery run is being submitted with primary-metric checkpoint selection restored.
+- After `a413e986-49a`, `scores.json` is current for the restored primary-metric checkpoint and is the final reported reproduction result.
 
 ## Deviations from Paper
 
