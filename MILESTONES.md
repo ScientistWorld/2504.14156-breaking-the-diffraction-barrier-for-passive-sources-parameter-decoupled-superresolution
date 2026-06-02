@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: core_claim_plus**
 
 <!-- Milestone levels (update "Current" above as you progress):
   none             — just started, no meaningful progress yet
@@ -33,5 +33,11 @@
 - The method also improved the noisy fixed-separation setting (`0.625` versus `0.417` mean fidelity), while the ideal-source setting remains a gap for future improvement.
 - Updated training to select the best validation checkpoint and emphasize small separations before submitting another improvement run.
 
+### [2026-06-02 00:00] - core_claim_plus
+- Job `c36c80c9-fb4` completed end-to-end with best-validation checkpoint selection and sub-diffraction-weighted ratio loss.
+- The full nuisance-parameter setting still supports the core claim (`fidelity_s_ge_006=0.807` for the CNN versus `0.716` for direct imaging).
+- The additional noisy fixed-separation setting improved substantially (`mean_fidelity=0.706` for the CNN versus `0.417` for direct imaging), giving an additional reproduced setting beyond the minimum.
+- The ideal-source secondary setting remains below direct imaging, so the reproduction is stopped at `core_claim_plus` rather than claiming secondary or majority coverage.
+
 ## Stop Justification
-- Not stopped; core claim is reached, and another run is being submitted to improve secondary settings.
+- Stopped after reaching `core_claim_plus`. Further gains would likely require architecture and hyperparameter search beyond the minimum reusable reproduction, while the packaged environment already supports future optimization against the same scores.

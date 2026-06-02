@@ -14,11 +14,13 @@
 - Job `70291afa-64a` reproduced the core claim on the scaled synthetic full-parameter benchmark. The physics-informed CNN reached `fidelity_s_ge_006=0.816`, `mean_fidelity=0.774`, and `mae=0.101`, beating the direct-centroid baseline (`0.716`, `0.674`, and `0.211`) while staying close to the paper's reported full-parameter fidelity target of about `0.82`.
 - The same run also showed a robustness benefit at fixed noisy separation: the CNN reached `mean_fidelity=0.625` versus `0.417` for the direct baseline.
 - The ideal-source secondary setting remains weaker than direct imaging (`0.813` versus `0.970` fidelity), so the latest code now saves the best validation epoch and weights small-separation examples more heavily before another run.
+- Job `c36c80c9-fb4` completed the best-checkpoint, small-separation-weighted run. Full nuisance-parameter fidelity remained above direct imaging (`0.807` versus `0.716` for `s>=0.06`), and noisy fixed-separation fidelity improved to `0.706` versus `0.417` for direct imaging.
+- The final validated `scores.json` supports `core_claim_plus`: the core claim holds on the main full-uncertainty setting and on an additional noisy setting. It does not reproduce the ideal-source secondary result, where direct imaging remains stronger in this scaled benchmark.
 
 ## Remaining
 
-- Run the best-checkpoint, small-separation-weighted training update and compare against the current `core_claim` scores.
-- If the updated run improves secondary settings, update `scores.json` and consider whether the result qualifies as `core_claim_plus`.
+- Future work can tune architecture, target weighting, or training schedules to improve the ideal-source secondary setting and the very-low-separation superresolution factor.
+- Reproducing the laboratory MZ/SLM experiments remains out of scope because the paper's experimental image data are not released.
 
 ## Issues
 
@@ -26,6 +28,7 @@
 - First CNN target encoding made the separation-bearing outputs too easy to ignore; the target has been revised so all six outputs carry the stable transformed HG-ratio value.
 - The transformed HG-ratio value was still too close to zero for sigmoid training, so it is now normalized by the maximum training separation and inverted back during prediction.
 - Best validation checkpoint selection and sub-diffraction-weighted loss were added after `core_claim` to address the remaining low-separation and secondary-setting gaps.
+- The final weighted run improved noise robustness but slightly reduced the full-parameter fidelity relative to the previous run. The resulting score is still above baseline and still supports the central claim.
 
 ## Deviations from Paper
 

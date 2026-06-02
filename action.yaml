@@ -27,8 +27,6 @@
 #   milestone: core_claim
 #   notes: "Reproduced the core claim. Environment packaged."
 
-action: submit
-gpus: 1
-test: false
-milestone: core_claim
-notes: "Core claim reproduced in job 70291afa-64a; run best-validation checkpoint selection plus sub-diffraction-weighted ratio loss to improve secondary settings."
+action: done
+milestone: core_claim_plus
+notes: "Reproduced the core claim on the main full-uncertainty synthetic setting and an additional noisy setting; environment, evaluator, scores, and documentation are packaged."
