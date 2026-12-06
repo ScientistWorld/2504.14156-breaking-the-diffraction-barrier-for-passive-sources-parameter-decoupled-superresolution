@@ -1,0 +1,74 @@
+{
+  "full_parameter_uncertainty/sigma=0.0": {
+    "bruteforce_fit": {
+      "mean_fidelity": 0.8441082835197449,
+      "fidelity_s_ge_006": 0.847844660282135,
+      "low_s_fidelity": 0.8072319030761719
+    },
+    "reference_cnn": {
+      "mean_fidelity": 0.7617107033729553,
+      "fidelity_s_ge_006": 0.8061979413032532,
+      "low_s_fidelity": 0.32264113426208496
+    }
+  },
+  "full_parameter_uncertainty/sigma=0.005": {
+    "bruteforce_fit": {
+      "mean_fidelity": 0.7803269624710083,
+      "fidelity_s_ge_006": 0.8127702474594116,
+      "low_s_fidelity": 0.4601263403892517
+    },
+    "reference_cnn": {
+      "mean_fidelity": 0.7617079019546509,
+      "fidelity_s_ge_006": 0.806103527545929,
+      "low_s_fidelity": 0.323542058467865
+    }
+  },
+  "full_parameter_uncertainty/sigma=0.02": {
+    "bruteforce_fit": {
+      "mean_fidelity": 0.7059052586555481,
+      "fidelity_s_ge_006": 0.7504442930221558,
+      "low_s_fidelity": 0.26632416248321533
+    },
+    "reference_cnn": {
+      "mean_fidelity": 0.7613703608512878,
+      "fidelity_s_ge_006": 0.8052507042884827,
+      "low_s_fidelity": 0.3282899260520935
+    }
+  },
+  "ideal_source/sigma=0.0": {
+    "bruteforce_fit": {
+      "mean_fidelity": 0.8463948965072632,
+      "fidelity_s_ge_006": 0.845231831073761,
+      "low_s_fidelity": 0.8616119027137756
+    },
+    "reference_cnn": {
+      "mean_fidelity": 0.7765019536018372,
+      "fidelity_s_ge_006": 0.8126240372657776,
+      "low_s_fidelity": 0.3038616180419922
+    }
+  },
+  "ideal_source/sigma=0.005": {
+    "bruteforce_fit": {
+      "mean_fidelity": 0.8473476767539978,
+      "fidelity_s_ge_006": 0.8808358311653137,
+      "low_s_fidelity": 0.40917032957077026
+    },
+    "reference_cnn": {
+      "mean_fidelity": 0.7766688466072083,
+      "fidelity_s_ge_006": 0.8129340410232544,
+      "low_s_fidelity": 0.30215659737586975
+    }
+  },
+  "ideal_source/sigma=0.02": {
+    "bruteforce_fit": {
+      "mean_fidelity": 0.7225148677825928,
+      "fidelity_s_ge_006": 0.7587893009185791,
+      "low_s_fidelity": 0.24788254499435425
+    },
+    "reference_cnn": {
+      "mean_fidelity": 0.7772696614265442,
+      "fidelity_s_ge_006": 0.8143297433853149,
+      "low_s_fidelity": 0.29235604405403137
+    }
+  }
+}
