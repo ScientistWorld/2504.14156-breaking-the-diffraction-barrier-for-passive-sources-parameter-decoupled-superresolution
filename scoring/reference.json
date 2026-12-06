@@ -1,7 +1,7 @@
 {
   "experiments": {
     "synthetic_full_parameter_uncertainty": {
-      "description": "Computer-generated two-source images with separation, coherence, balance, phase, orientation, centroid shift and photon budget all unknown and random, plus standard background-brightening and photon-loss corruption (paper Fig. 2d). Separations U(0.02, 1.0) sigma. 6,000 of the 12,000 hidden-test images (3,000 of the 6,000 dev images); membership is not revealed to methods.",
+      "description": "Computer-generated two-source images with separation, coherence, balance, phase, orientation, centroid shift and photon budget all unknown and random, plus standard background-brightening and photon-loss corruption (paper Fig. 2d). Separations log-uniform in [0.02, 1.0] sigma. 6,000 of the 12,000 hidden-test images (3,000 of the 6,000 dev images); membership is not revealed to methods.",
       "weight": 0.5,
       "primary_metric": "fidelity_s_ge_006",
       "metrics": {
@@ -86,7 +86,7 @@
       }
     },
     "synthetic_noise_robustness": {
-      "description": "Full source-parameter uncertainty (as in the first experiment) under heavy source-independent corruption: each image has one corruption type, background brightening or photon loss, at 200, 400, ..., 1400 of its 1,444 pixels (paper Fig. 2e-h levels). Separations U(0.02, 1.0) sigma. 3,000 hidden-test images (1,500 dev).",
+      "description": "Full source-parameter uncertainty (as in the first experiment) under heavy source-independent corruption: each image has one corruption type, background brightening or photon loss, at 200, 400, ..., 1400 of its 1,444 pixels (paper Fig. 2e-h levels). Separations log-uniform in [0.02, 1.0] sigma. 3,000 hidden-test images (1,500 dev).",
       "weight": 0.3,
       "primary_metric": "mean_fidelity",
       "metrics": {

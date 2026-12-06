@@ -35,7 +35,7 @@ EXPERIMENTS = (
 
 def sample_source_params(rng: np.random.Generator, n: int, sources: str) -> dict[str, np.ndarray]:
     params = {
-        "separation": rng.uniform(S_MIN, S_MAX, size=n),
+        "separation": np.exp(rng.uniform(np.log(S_MIN), np.log(S_MAX), size=n)),
         "gamma_abs": rng.uniform(0.0, 1.0, size=n),
         "balance": rng.uniform(BALANCE_MIN, 1.0, size=n),
         "phase": rng.uniform(0.0, 2.0 * np.pi, size=n),

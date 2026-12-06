@@ -15,8 +15,9 @@ gamma = |gamma| exp(i phi). The direct-imaging intensity is
 Source populations (`sources=`):
 - "full":  |gamma| ~ U(0, 1), b ~ U(0.05, 1), phi ~ U(0, 2 pi)  (all unknown);
 - "ideal": |gamma| = 0, b = 1, phi = 0                         (paper Fig. 2a).
-In both, the separation is s ~ U(0.02, 1.0), the orientation is uniform in
-[0, pi) and the centroid is misaligned by U(-0.075, 0.075) sigma per axis.
+In both, the separation is log-uniform in [0.02, 1.0] sigma (equal weight per
+decade below the diffraction scale), the orientation is uniform in [0, pi) and
+the centroid is misaligned by U(-0.075, 0.075) sigma per axis.
 
 Camera model (paper Sec. 2.1.2, plus photon statistics):
 - Images are 38 x 38 pixels over [-3 sigma, 3 sigma], on a 0..255 scale.
@@ -43,7 +44,7 @@ import numpy as np
 PIXELS = 38
 EXTENT = 3.0  # field of view is [-EXTENT, EXTENT] in units of sigma
 SIGMA = 1.0
-S_MIN = 0.02  # separations are drawn uniformly in [S_MIN, S_MAX] (units of sigma)
+S_MIN = 0.02  # separations are log-uniform in [S_MIN, S_MAX] (units of sigma)
 S_MAX = 1.0
 BALANCE_MIN = 0.05
 CENTROID_JITTER = 0.075  # centroid misalignment, uniform in +-0.075 sigma per axis
@@ -68,7 +69,7 @@ def sample_source_params(
     if sources not in SOURCE_MODES:
         raise ValueError(f"unknown source mode {sources!r}; expected one of {SOURCE_MODES}")
     params = {
-        "separation": rng.uniform(s_min, s_max, size=n),
+        "separation": np.exp(rng.uniform(np.log(s_min), np.log(s_max), size=n)),
         "gamma_abs": rng.uniform(0.0, 1.0, size=n),
         "balance": rng.uniform(BALANCE_MIN, 1.0, size=n),
         "phase": rng.uniform(0.0, 2.0 * np.pi, size=n),

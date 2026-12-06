@@ -2,7 +2,7 @@
 """Shortcut: one constant for every image, never reading an image.
 
 The constant maximizes the expected fidelity under the generator's public
-separation prior s ~ U(S_MIN, S_MAX) (data/two_source.py).
+separation prior, log-uniform in [S_MIN, S_MAX] (data/two_source.py).
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from data.two_source import S_MAX, S_MIN
 
 
 def best_constant() -> float:
-    s = np.linspace(S_MIN, S_MAX, 20001)
+    s = np.exp(np.linspace(np.log(S_MIN), np.log(S_MAX), 20001))
     cs = np.linspace(0.01, 1.2, 1191)
     f = np.array([np.mean(1.0 - np.abs(c - s) / (c + s)) for c in cs])
     return float(cs[int(np.argmax(f))])

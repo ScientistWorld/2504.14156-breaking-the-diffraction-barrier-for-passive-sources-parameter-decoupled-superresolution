@@ -11,7 +11,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$REPO_ROOT"
-export SMOKE="${SMOKE:-1}"
+export SMOKE="${SMOKE:-0}"
 if [[ "$SMOKE" == "1" ]]; then export HT_RESULTS="$REPO_ROOT/redteam/hardened/results_smoke"; fi
 
 python -c "import numpy, torch; print('numpy', numpy.__version__, 'torch', torch.__version__, 'cuda', torch.cuda.is_available())"

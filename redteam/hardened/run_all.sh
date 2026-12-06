@@ -56,6 +56,9 @@ run_better_wide_long_seed8() { train_run "$1" "$2" 8 "${LONG[@]}" --width 2 --co
 run_better_heavy_aug_seed7() { train_run "$1" "$2" 7 "${TRAIN[@]}" --heavy-fraction 0.3; }
 run_better_heavy_aug_seed8() { train_run "$1" "$2" 8 "${TRAIN[@]}" --heavy-fraction 0.3; }
 
+run_better_combo_seed7() { train_run "$1" "$2" 7 "${LONG[@]}" --width 2 --cosine --heavy-fraction 0.3; }
+run_better_combo_seed8() { train_run "$1" "$2" 8 "${LONG[@]}" --width 2 --cosine --heavy-fraction 0.3; }
+
 bruteforce() {
   local work="$1" out="$2"; shift 2
   cp "$HERE/methods/bruteforce_fit.py" "$work/method/bruteforce_fit.py"
@@ -129,6 +132,7 @@ RUNS=(
   better_heavy_aug_seed7 better_heavy_aug_seed8
   better_wide_long_seed7 better_wide_long_seed8
   bruteforce_mle bruteforce_mle_tau05
+  better_combo_seed7 better_combo_seed8
 )
 if [[ "$#" -gt 0 ]]; then RUNS=("$@"); fi
 
