@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: core_claim
-notes: "Redteam: 10 shortcut runs (CPU, reuse reference outputs), 3 reference seeds, 2 weaker + 3 better CNN variants, brute-force joint-parameter fit; each ends with the hidden test."
+notes: "Redteam job 2: extra seeds for reference and better/weaker variants, brute-force pixel-noise diagnostic."

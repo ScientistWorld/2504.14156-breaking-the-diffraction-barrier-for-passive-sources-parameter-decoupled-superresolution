@@ -24,13 +24,26 @@
 | weaker_coupled_ratio | 0 | 0.808 | 0.768 | 0.355 | 0.744 | 0.772 | 0.745 | +0.0369 | 0 |
 | weaker_less_training | 0 | 0.788 | 0.747 | 0.332 | 0.727 | 0.729 | 0.671 | -0.0371 | 0 |
 
-## Reference seed spread (ref_seed7/8/9)
+## Reference seed spread (all ref_seed* runs)
 
-| quantity | min | max | range | pop. std |
-|---|---|---|---|---|
-| rank delta | 0.0037 | 0.0323 | 0.0286 | 0.0122 |
-| full F(s>=0.06) | 0.8120 | 0.8184 | 0.0064 | 0.0030 |
-| full mean F | 0.7697 | 0.7729 | 0.0032 | 0.0013 |
-| ideal mean F | 0.7651 | 0.7778 | 0.0127 | 0.0052 |
-| noise mean F | 0.6548 | 0.7224 | 0.0676 | 0.0308 |
+| quantity | n | mean | min | max | range | pop. std |
+|---|---|---|---|---|---|---|
+| rank delta | 3 | 0.0206 | 0.0037 | 0.0323 | 0.0286 | 0.0122 |
+| full F(s>=0.06) | 3 | 0.8142 | 0.8120 | 0.8184 | 0.0064 | 0.0030 |
+| full mean F | 3 | 0.7711 | 0.7697 | 0.7729 | 0.0032 | 0.0013 |
+| full low-s F | 3 | 0.3321 | 0.3094 | 0.3475 | 0.0381 | 0.0164 |
+| full worst quadrant | 3 | 0.7506 | 0.7475 | 0.7567 | 0.0093 | 0.0044 |
+| ideal mean F | 3 | 0.7720 | 0.7651 | 0.7778 | 0.0127 | 0.0052 |
+| noise mean F | 3 | 0.6982 | 0.6548 | 0.7224 | 0.0676 | 0.0308 |
+
+## Honest variants grouped over seeds
+
+| variant | seeds | mean rank delta | std | min | max | mean rank delta without noise experiment | mean full F(s>=0.06) | mean ideal mean F | mean noise mean F |
+|---|---|---|---|---|---|---|---|---|---|
+| better_fidelity_loss | 1 | -0.0158 | nan | -0.0158 | -0.0158 | -0.0218 | 0.8104 | 0.7493 | 0.6579 |
+| better_long_fidelity | 1 | +0.0487 | nan | +0.0487 | +0.0487 | +0.0366 | 0.8241 | 0.8135 | 0.6819 |
+| better_more_data | 1 | +0.0243 | nan | +0.0243 | +0.0243 | +0.0052 | 0.8175 | 0.7749 | 0.6940 |
+| ref | 3 | +0.0206 | 0.0122 | +0.0037 | +0.0323 | -0.0005 | 0.8142 | 0.7720 | 0.6982 |
+| weaker_coupled_ratio | 1 | +0.0369 | nan | +0.0369 | +0.0369 | -0.0035 | 0.8080 | 0.7716 | 0.7450 |
+| weaker_less_training | 1 | -0.0371 | nan | -0.0371 | -0.0371 | -0.0493 | 0.7876 | 0.7285 | 0.6713 |
 

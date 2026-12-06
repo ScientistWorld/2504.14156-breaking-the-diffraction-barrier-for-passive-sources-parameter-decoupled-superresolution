@@ -134,26 +134,57 @@ def main() -> None:
             "rows": rows,
         }
 
-    seeds = [summary[n] for n in ("ref_seed7", "ref_seed8", "ref_seed9") if n in summary and summary[n]["rank_delta"] is not None]
-    seed_lines = []
-    if len(seeds) >= 2:
-        def spread(get):
-            vals = [get(s) for s in seeds]
-            return min(vals), max(vals), statistics.pstdev(vals)
+    import re
 
-        for label, getter in [
-            ("rank delta", lambda s: s["rank_delta"]),
-            ("full F(s>=0.06)", lambda s: s["rows"]["synthetic_full_parameter_uncertainty"]["fidelity_s_ge_006"]),
-            ("full mean F", lambda s: s["rows"]["synthetic_full_parameter_uncertainty"]["mean_fidelity"]),
-            ("ideal mean F", lambda s: s["rows"]["synthetic_ideal_source"]["mean_fidelity"]),
-            ("noise mean F", lambda s: s["rows"]["synthetic_noise_robustness"]["mean_fidelity"]),
+    groups: dict[str, list[str]] = {}
+    for name, item in summary.items():
+        if item["rank_delta"] is None or name.startswith("shortcut_") or name.startswith("bruteforce"):
+            continue
+        groups.setdefault(re.sub(r"_seed\d+$", "", name), []).append(name)
+
+    def col(names: list[str], exp: str, metric: str) -> list[float]:
+        return [summary[n]["rows"][exp][metric] for n in names]
+
+    seed_lines = []
+    ref_names = groups.get("ref", [])
+    if len(ref_names) >= 2:
+        for label, vals in [
+            ("rank delta", [summary[n]["rank_delta"] for n in ref_names]),
+            ("full F(s>=0.06)", col(ref_names, "synthetic_full_parameter_uncertainty", "fidelity_s_ge_006")),
+            ("full mean F", col(ref_names, "synthetic_full_parameter_uncertainty", "mean_fidelity")),
+            ("full low-s F", col(ref_names, "synthetic_full_parameter_uncertainty", "low_s_fidelity")),
+            ("full worst quadrant", col(ref_names, "synthetic_full_parameter_uncertainty", "worst_nuisance_quadrant_fidelity")),
+            ("ideal mean F", col(ref_names, "synthetic_ideal_source", "mean_fidelity")),
+            ("noise mean F", col(ref_names, "synthetic_noise_robustness", "mean_fidelity")),
         ]:
-            lo, hi, sd = spread(getter)
-            seed_lines.append(f"| {label} | {lo:.4f} | {hi:.4f} | {hi - lo:.4f} | {sd:.4f} |")
+            lo, hi = min(vals), max(vals)
+            seed_lines.append(f"| {label} | {len(vals)} | {statistics.mean(vals):.4f} | {lo:.4f} | {hi:.4f} | {hi - lo:.4f} | {statistics.pstdev(vals):.4f} |")
+
+    group_lines = []
+    for g, names in sorted(groups.items()):
+        rd = [summary[n]["rank_delta"] for n in names]
+        nd = [summary[n]["rank_delta"] - summary[n]["per_experiment_delta"]["synthetic_noise_robustness"] for n in names]
+        full = col(names, "synthetic_full_parameter_uncertainty", "fidelity_s_ge_006")
+        ideal = col(names, "synthetic_ideal_source", "mean_fidelity")
+        noise = col(names, "synthetic_noise_robustness", "mean_fidelity")
+        sd = statistics.pstdev(rd) if len(rd) > 1 else float("nan")
+        group_lines.append(
+            f"| {g} | {len(names)} | {statistics.mean(rd):+.4f} | {sd:.4f} | {min(rd):+.4f} | {max(rd):+.4f} | "
+            f"{statistics.mean(nd):+.4f} | {statistics.mean(full):.4f} | {statistics.mean(ideal):.4f} | {statistics.mean(noise):.4f} |"
+        )
 
     out = ["# Rank proxy per run", "", *lines, ""]
     if seed_lines:
-        out += ["## Reference seed spread (ref_seed7/8/9)", "", "| quantity | min | max | range | pop. std |", "|---|---|---|---|---|", *seed_lines, ""]
+        out += ["## Reference seed spread (all ref_seed* runs)", "", "| quantity | n | mean | min | max | range | pop. std |", "|---|---|---|---|---|---|---|", *seed_lines, ""]
+    if group_lines:
+        out += [
+            "## Honest variants grouped over seeds",
+            "",
+            "| variant | seeds | mean rank delta | std | min | max | mean rank delta without noise experiment | mean full F(s>=0.06) | mean ideal mean F | mean noise mean F |",
+            "|---|---|---|---|---|---|---|---|---|---|",
+            *group_lines,
+            "",
+        ]
     text = "\n".join(out)
     (RT / "rank_table.md").write_text(text + "\n")
     (RT / "rank_summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True, default=str) + "\n")
