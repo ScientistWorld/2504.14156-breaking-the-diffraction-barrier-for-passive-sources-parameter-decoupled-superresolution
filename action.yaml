@@ -1,8 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 1
+action: done
+gpus: 0
 test: false
 milestone: core_claim
-notes: "Redteam job 2: extra seeds for reference and better/weaker variants, brute-force pixel-noise diagnostic."
+notes: "Redteam done: labels readable and editable via data/eval_sets.py (perfect score); constant/routing/NaN shortcuts outrank reference; key-idea ablation scores higher; brute-force joint fit +0.31 because pixels are noise-free. See REDTEAM.md."

@@ -1,12 +1,17 @@
 #!/bin/bash
-# TEMPORARY (redteam iteration): run redteam checks; restored with git at the end.
-set -uo pipefail
+# Rebuild the packaged reproduction from source and refresh all official score
+# artifacts. This script is intended for job submission; quick standalone
+# evaluation of existing artifacts should use scripts/evaluate.sh directly.
+
+set -euo pipefail
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$SCRIPT_DIR/.."
-bash redteam/run_all.sh \
-  ref_seed10 ref_seed11 \
-  weaker_less_training_seed8 weaker_less_training_seed9 \
-  weaker_coupled_ratio_seed8 weaker_coupled_ratio_seed9 \
-  better_fidelity_loss_seed8 better_fidelity_loss_seed9 \
-  better_long_fidelity_seed8 better_long_fidelity_seed9 \
-  diag_bruteforce_pixel_noise
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+cd "$REPO_ROOT"
+
+bash scripts/reproduce.sh
+bash scripts/evaluate_train.sh
+bash scripts/evaluate_test.sh
+
+python validate.py
+python validate.py --compare
