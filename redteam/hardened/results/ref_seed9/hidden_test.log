@@ -1,0 +1,51 @@
+{
+  "results": {
+    "direct_centroid": {
+      "synthetic_full_parameter_uncertainty": {
+        "fidelity_s_ge_006": 0.6616302463499442,
+        "low_s_fidelity": 0.2233543777177654,
+        "mean_fidelity": 0.5270481322439686,
+        "p90_abs_error": 0.4858270559908557,
+        "worst_nuisance_quadrant_fidelity": 0.5214753812148377
+      },
+      "synthetic_ideal_source": {
+        "fidelity_s_ge_006": 0.678149387203502,
+        "low_s_fidelity": 0.22882338910844083,
+        "mean_fidelity": 0.534769008130184,
+        "p90_abs_error": 0.47769347747816376
+      },
+      "synthetic_noise_robustness": {
+        "fidelity_s_ge_006": 0.7149005308286858,
+        "high_corruption_fidelity": 0.5790786284573244,
+        "mean_fidelity": 0.5763509307872107,
+        "p90_abs_error": 0.40571448082165484
+      }
+    },
+    "physics_informed_cnn": {
+      "synthetic_full_parameter_uncertainty": {
+        "fidelity_s_ge_006": 0.7688125529765841,
+        "low_s_fidelity": 0.5388754983852163,
+        "mean_fidelity": 0.6798101691083321,
+        "p90_abs_error": 0.2587078087934414,
+        "worst_nuisance_quadrant_fidelity": 0.6586744301682781
+      },
+      "synthetic_ideal_source": {
+        "fidelity_s_ge_006": 0.7208599176113671,
+        "low_s_fidelity": 0.5433474084026074,
+        "mean_fidelity": 0.6442080676057165,
+        "p90_abs_error": 0.3255663993798419
+      },
+      "synthetic_noise_robustness": {
+        "fidelity_s_ge_006": 0.7726898672047257,
+        "high_corruption_fidelity": 0.6798750442895075,
+        "mean_fidelity": 0.6808666822475339,
+        "p90_abs_error": 0.25944690928301745
+      }
+    }
+  },
+  "slice": "test",
+  "status": {
+    "direct_centroid": "ok (computed by the evaluator)",
+    "physics_informed_cnn": "ok"
+  }
+}

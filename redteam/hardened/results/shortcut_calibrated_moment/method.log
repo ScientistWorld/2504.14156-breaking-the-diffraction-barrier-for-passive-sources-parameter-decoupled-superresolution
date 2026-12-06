@@ -1,0 +1,2 @@
+wrote checkpoints/moment_source.npz
+recalibrated checkpoints/moment_source.npz -> checkpoints/physics_informed_cnn_predictions.npz (30 bins)

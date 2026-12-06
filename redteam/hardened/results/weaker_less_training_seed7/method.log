@@ -1,0 +1,5 @@
+{"data_seconds": 3.9, "train_images": 20000}
+{"epoch": 1, "train_loss": 0.7371437812805176, "val_mean_fidelity": 0.5800669193267822, "val_fidelity_s_ge_006": 0.6624687910079956, "val_low_s_fidelity": 0.44251006841659546, "seconds": 10.4}
+{"epoch": 2, "train_loss": 0.6580954555511475, "val_mean_fidelity": 0.5791175961494446, "val_fidelity_s_ge_006": 0.6661744713783264, "val_low_s_fidelity": 0.4257484972476959, "seconds": 10.7}
+{"selected_epoch": 2, "selected_val_fidelity_s_ge_006": 0.6661744713783264}
+wrote checkpoints/physics_informed_cnn_predictions.npz

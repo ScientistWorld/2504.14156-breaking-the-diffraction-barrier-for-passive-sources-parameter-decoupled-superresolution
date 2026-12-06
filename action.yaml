@@ -1,5 +1,8 @@
+# Once you set action to 'submit' or 'done', STOP immediately.
+# Do NOT sleep, poll, or wait for jobs. The system reads this file
+# only after your turn ends.
 action: submit
 gpus: 1
 test: false
 milestone: core_claim
-notes: "Hardened gym, full scale: rebuild dev/test pools (log-uniform s, Poisson camera), reproduce reference (seed 7, alone), score train/test, then hardening checks through the hidden test: ref seeds 8/9, coupled-ratio decode ablation x3, less-training x2, heavy-aug x2, wide+long x2, combo x2, brute-force MLE x2, 10 shortcuts."
+notes: "Final hardening check: retrain reference from final code (BCE loss, paper-range corruption), score train/test, then reference reruns, better/weaker variants, brute force and shortcuts through the hidden test (~3.5 h)."
