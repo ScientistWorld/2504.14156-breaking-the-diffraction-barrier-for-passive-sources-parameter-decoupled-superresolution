@@ -1,0 +1,52 @@
+{
+  "experiments": {
+    "synthetic_full_parameter_uncertainty": {
+      "results": {
+        "direct_centroid": {
+          "fidelity_s_ge_006": 0.7090540528297424,
+          "low_s_fidelity": 0.19649679958820343,
+          "mean_fidelity": 0.6632656455039978,
+          "p90_abs_error": 0.4228520393371582,
+          "worst_nuisance_quadrant_fidelity": 0.6416769623756409
+        },
+        "physics_informed_cnn": {
+          "fidelity_s_ge_006": 0.8175310492515564,
+          "low_s_fidelity": 0.33245423436164856,
+          "mean_fidelity": 0.774197518825531,
+          "p90_abs_error": 0.18717427551746368,
+          "worst_nuisance_quadrant_fidelity": 0.7539901733398438
+        }
+      }
+    },
+    "synthetic_ideal_source": {
+      "results": {
+        "direct_centroid": {
+          "fidelity_s_ge_006": 0.9699270725250244,
+          "low_s_fidelity": 0.9702571034431458,
+          "mean_fidelity": 0.9699517488479614,
+          "p90_abs_error": 0.02661590650677681
+        },
+        "physics_informed_cnn": {
+          "fidelity_s_ge_006": 0.8099439144134521,
+          "low_s_fidelity": 0.34060996770858765,
+          "mean_fidelity": 0.7749003171920776,
+          "p90_abs_error": 0.18056662380695343
+        }
+      }
+    },
+    "synthetic_noise_robustness": {
+      "results": {
+        "direct_centroid": {
+          "fidelity_s_ge_006": 0.4139411151409149,
+          "mean_fidelity": 0.4139411151409149,
+          "p90_abs_error": 0.4990081787109375
+        },
+        "physics_informed_cnn": {
+          "fidelity_s_ge_006": 0.693959653377533,
+          "mean_fidelity": 0.693959653377533,
+          "p90_abs_error": 0.132071390748024
+        }
+      }
+    }
+  }
+}
