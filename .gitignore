@@ -242,3 +242,4 @@ core.[0-9]*
 redteam/_work/
 redteam/hardened/_work/
 redteam/hardened/results_smoke/
+redteam/hardened/_prev/

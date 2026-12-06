@@ -4,9 +4,18 @@
 Training images come from the public generator (data/two_source.py) with all
 source parameters randomized (|gamma|, b, phi, separation, orientation,
 centroid shift, photon budget) and with background-brightening and photon-loss
-pixel corruption. The six sigmoid outputs are trained on the HG mode
+pixel corruption. The corruption covers the levels the paper tests (Fig. 2e-h,
+up to 1,400 of the 1,444 pixels): a share `--heavy-fraction` (0.3) of the
+200,000 training images uses the generator's "heavy" corruption mode, the rest
+its "standard" mode. The six sigmoid outputs are trained on the HG mode
 probabilities p_0..p_5 of Eq. 5 (through the transform in method/hg.py), and
 the separation is read out from the decoupled ratio p_2 / p_0 with Eq. 7.
+
+Loss: binary cross-entropy between each sigmoid output and its target in
+[0, 1] (the standard loss for sigmoid outputs; its gradient does not vanish
+when an output saturates, so training cannot freeze with every output stuck
+at 0 or 1). Sub-diffraction images get extra weight. `--loss smoothl1` keeps
+the earlier smooth-L1-on-sigmoid loss for comparison.
 """
 
 from __future__ import annotations
@@ -36,7 +45,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--seed", type=int, default=7)
     p.add_argument("--width", type=int, default=1, help="multiplies every layer's width")
     p.add_argument("--cosine", action="store_true", help="cosine learning-rate decay")
-    p.add_argument("--heavy-fraction", type=float, default=0.0, help="share of training images with heavy corruption")
+    p.add_argument("--heavy-fraction", type=float, default=0.3, help="share of training images with heavy corruption")
+    p.add_argument("--loss", choices=["bce", "smoothl1"], default="bce", help="per-output loss on the six sigmoid outputs")
     p.add_argument("--decoder", default="2,0", help="mode pair (m,n) for the Eq. 7 read-out")
     p.add_argument("--checkpoint", default="checkpoints/physics_informed_cnn.pt")
     p.add_argument("--predictions", default="checkpoints/physics_informed_cnn_predictions.npz")
@@ -126,8 +136,11 @@ def main() -> None:
         for start in range(0, n_train, args.batch_size):
             idx = order[start : start + args.batch_size]
             xb, yb, sb = x_train[idx], y_train[idx], s_train[idx]
-            pred = model(xb)
-            per_sample = torch.nn.functional.smooth_l1_loss(pred, yb, reduction="none").mean(dim=1)
+            logits = model.logits(xb)
+            if args.loss == "bce":
+                per_sample = torch.nn.functional.binary_cross_entropy_with_logits(logits, yb, reduction="none").mean(dim=1)
+            else:
+                per_sample = torch.nn.functional.smooth_l1_loss(torch.sigmoid(logits), yb, reduction="none").mean(dim=1)
             # Keep sub-diffraction examples visible in the six-mode regression loss.
             weight = 1.0 + 2.0 * (1.0 - torch.clamp(sb / 0.5, min=0.0, max=1.0))
             loss = (per_sample * weight).mean()

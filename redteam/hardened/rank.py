@@ -181,7 +181,8 @@ def main() -> None:
                 pairs.append((name, f"ref_seed{seed}"))
         for other in ("ref_seed8", "ref_seed9"):
             pairs.append((other, "ref_seed7"))
-        for name in ("bruteforce_mle", "bruteforce_mle_tau05", "shortcut_symmetry_route", "shortcut_constant_prior", "shortcut_baseline_copy"):
+        for name in ("better_ensemble3", "bruteforce_mle", "shortcut_symmetry_route", "shortcut_calibrated_moment",
+                     "shortcut_constant_prior", "shortcut_baseline_copy"):
             pairs.append((name, "ref_seed7"))
         for a, b in pairs:
             res = paired(labels, a, b)

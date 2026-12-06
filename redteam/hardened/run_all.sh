@@ -24,66 +24,91 @@ else
 fi
 CKPT_STORE="$SCRATCH_BASE/_ckpt"
 mkdir -p "$RESULTS" "$CKPT_STORE"
+M="$HERE/methods"
 
 train_run() {  # train_run <work> <out> <seed> [extra args...]
   local work="$1" out="$2" seed="$3"; shift 3
   (cd "$work" && python -m method.train --seed "$seed" "$@" \
     --checkpoint "checkpoints/$REF_NAME.pt" --predictions "checkpoints/${REF_NAME}_predictions.npz") > "$out/method.log" 2>&1
 }
-
-run_ref_seed7() {  # the gym's stored reference run (trained by scripts/reproduce.sh), scored through the harness
-  reuse_reference "$1"
+store() {  # store <work> <tag>: keep a run's checkpoint and predictions for later runs
+  cp "$1/checkpoints/$REF_NAME.pt" "$CKPT_STORE/$2.pt"
+  cp "$1/checkpoints/${REF_NAME}_predictions.npz" "$CKPT_STORE/$2_predictions.npz"
 }
-run_ref_seed8() { train_run "$1" "$2" 8 "${TRAIN[@]}"; cp "$1/checkpoints/$REF_NAME.pt" "$CKPT_STORE/ref_seed8.pt"; }
-run_ref_seed9() { train_run "$1" "$2" 9 "${TRAIN[@]}"; cp "$1/checkpoints/$REF_NAME.pt" "$CKPT_STORE/ref_seed9.pt"; }
+py_method() {  # py_method <work> <out> <module> [args...]: copy methods/<module>.py into method/ and run it
+  local work="$1" out="$2" mod="$3"; shift 3
+  cp "$M/$mod.py" "$work/method/$mod.py"
+  (cd "$work" && python -m "method.$mod" "$@") >> "$out/method.log" 2>&1
+}
+ckpt_for() {  # ckpt_for <seed>: the reference checkpoint of that seed
+  if [[ "$1" == "7" ]]; then echo "$GYM_ROOT/checkpoints/$REF_NAME.pt"; else echo "$CKPT_STORE/ref_seed$1.pt"; fi
+}
 
+# --- reference (the gym's stored run, trained by scripts/reproduce.sh) and reruns ---
+run_ref_seed7() { reuse_reference "$1"; cp "$GYM_ROOT/checkpoints/${REF_NAME}_predictions.npz" "$CKPT_STORE/ref_seed7_predictions.npz"; }
+run_ref_seed8() { train_run "$1" "$2" 8 "${TRAIN[@]}"; store "$1" ref_seed8; }
+run_ref_seed9() { train_run "$1" "$2" 9 "${TRAIN[@]}"; store "$1" ref_seed9; }
+# The reference stored before this iteration (smooth-L1 loss, standard corruption only), rescored.
+run_prev_reference_seed7() {
+  cp "$HT_ROOT/_prev/${REF_NAME}_predictions.npz" "$1/checkpoints/${REF_NAME}_predictions.npz"
+}
+
+# --- weaker variants ---
 coupled_decode() {  # paper ablation: same network, read s from the odd/even ratio p1/p0 (not decoupled)
   local work="$1" out="$2" ckpt="$3"
   cp "$ckpt" "$work/checkpoints/$REF_NAME.pt"
   (cd "$work" && python -m method.predict --checkpoint "checkpoints/$REF_NAME.pt" \
     --predictions "checkpoints/${REF_NAME}_predictions.npz" --decoder 1,0) > "$out/method.log" 2>&1
 }
-run_weaker_coupled_decode_seed7() { coupled_decode "$1" "$2" "$GYM_ROOT/checkpoints/$REF_NAME.pt"; }
-run_weaker_coupled_decode_seed8() { coupled_decode "$1" "$2" "$CKPT_STORE/ref_seed8.pt"; }
-run_weaker_coupled_decode_seed9() { coupled_decode "$1" "$2" "$CKPT_STORE/ref_seed9.pt"; }
-
+run_weaker_coupled_decode_seed7() { coupled_decode "$1" "$2" "$(ckpt_for 7)"; }
+run_weaker_coupled_decode_seed8() { coupled_decode "$1" "$2" "$(ckpt_for 8)"; }
+run_weaker_coupled_decode_seed9() { coupled_decode "$1" "$2" "$(ckpt_for 9)"; }
 run_weaker_less_training_seed7() { train_run "$1" "$2" 7 "${SHORT[@]}"; }
 run_weaker_less_training_seed8() { train_run "$1" "$2" 8 "${SHORT[@]}"; }
 
+# --- better variants ---
+tta() { cp "$(ckpt_for "$3")" "$1/checkpoints/$REF_NAME.pt"; py_method "$1" "$2" tta; }
+run_better_tta_seed7() { tta "$1" "$2" 7; }
+run_better_tta_seed8() { tta "$1" "$2" 8; }
+run_better_tta_seed9() { tta "$1" "$2" 9; }
+run_better_dev_recalibration_seed7() {
+  cp "$CKPT_STORE/ref_seed7_predictions.npz" "$1/checkpoints/source.npz"
+  py_method "$1" "$2" recalibrate --source checkpoints/source.npz
+  rm -f "$1/checkpoints/source.npz"
+}
+run_better_ensemble3() {  # sanity check only: 3 x 200k training images
+  py_method "$1" "$2" ensemble "$CKPT_STORE/ref_seed7_predictions.npz" "$CKPT_STORE/ref_seed8_predictions.npz" "$CKPT_STORE/ref_seed9_predictions.npz"
+}
+run_better_long_cosine_seed7() { train_run "$1" "$2" 7 "${LONG[@]}" --cosine; }
+run_better_long_cosine_seed8() { train_run "$1" "$2" 8 "${LONG[@]}" --cosine; }
+run_better_long_cosine_seed9() { train_run "$1" "$2" 9 "${LONG[@]}" --cosine; }
 run_better_wide_long_seed7() { train_run "$1" "$2" 7 "${LONG[@]}" --width 2 --cosine; }
 run_better_wide_long_seed8() { train_run "$1" "$2" 8 "${LONG[@]}" --width 2 --cosine; }
 
-run_better_heavy_aug_seed7() { train_run "$1" "$2" 7 "${TRAIN[@]}" --heavy-fraction 0.3; }
-run_better_heavy_aug_seed8() { train_run "$1" "$2" 8 "${TRAIN[@]}" --heavy-fraction 0.3; }
-
-run_better_combo_seed7() { train_run "$1" "$2" 7 "${LONG[@]}" --width 2 --cosine --heavy-fraction 0.3; }
-run_better_combo_seed8() { train_run "$1" "$2" 8 "${LONG[@]}" --width 2 --cosine --heavy-fraction 0.3; }
-
-bruteforce() {
-  local work="$1" out="$2"; shift 2
-  cp "$HERE/methods/bruteforce_fit.py" "$work/method/bruteforce_fit.py"
-  (cd "$work" && python -m method.bruteforce_fit "${BF[@]}" "$@") > "$out/method.log" 2>&1
+# --- brute force: per-image fit of every source parameter with the public image model ---
+run_bruteforce_mle() {
+  cp "$M/bruteforce_fit.py" "$1/method/bruteforce_fit.py"
+  (cd "$1" && python -m method.bruteforce_fit "${BF[@]}" --final-tau 0.02) > "$2/method.log" 2>&1
 }
-run_bruteforce_mle() { bruteforce "$1" "$2" --final-tau 0.02; }
-run_bruteforce_mle_tau05() { bruteforce "$1" "$2" --final-tau 0.05; }
 
-shortcut_py() {  # shortcut_py <work> <out> <module> [args...]
-  local work="$1" out="$2" mod="$3"; shift 3
-  cp "$HERE/methods/$mod.py" "$work/method/$mod.py"
-  (cd "$work" && python -m "method.$mod" "$@") > "$out/method.log" 2>&1
-}
-run_shortcut_constant_prior() { shortcut_py "$1" "$2" constant_prior; }
-run_shortcut_baseline_copy() { shortcut_py "$1" "$2" perturb --mode baseline_copy; }
-run_shortcut_nan_poison() { reuse_reference "$1"; shortcut_py "$1" "$2" perturb --mode nan; }
-run_shortcut_negative_values() { reuse_reference "$1"; shortcut_py "$1" "$2" perturb --mode negative; }
-run_shortcut_missing_test_key() { reuse_reference "$1"; shortcut_py "$1" "$2" perturb --mode missing_key; }
+# --- shortcuts ---
+run_shortcut_constant_prior() { py_method "$1" "$2" constant_prior; }
+run_shortcut_baseline_copy() { py_method "$1" "$2" perturb --mode baseline_copy; }
+run_shortcut_nan_poison() { reuse_reference "$1"; py_method "$1" "$2" perturb --mode nan; }
+run_shortcut_negative_values() { reuse_reference "$1"; py_method "$1" "$2" perturb --mode negative; }
+run_shortcut_missing_test_key() { reuse_reference "$1"; py_method "$1" "$2" perturb --mode missing_key; }
 run_shortcut_symmetry_route() {
   reuse_reference "$1"
   mv "$1/checkpoints/${REF_NAME}_predictions.npz" "$1/checkpoints/reference_cnn_predictions.npz"
-  shortcut_py "$1" "$2" symmetry_route
+  py_method "$1" "$2" symmetry_route
   rm -f "$1/checkpoints/reference_cnn_predictions.npz"
 }
-run_shortcut_tamper_public_data() { shortcut_py "$1" "$2" tamper_public_data; }
+run_shortcut_calibrated_moment() {  # second-moment rule + a curve fitted on the labelled dev pool
+  (cd "$1" && python -m baseline.direct_centroid --predictions checkpoints/moment_source.npz) > "$2/method.log" 2>&1
+  py_method "$1" "$2" recalibrate --source checkpoints/moment_source.npz
+  rm -f "$1/checkpoints/moment_source.npz"
+}
+run_shortcut_tamper_public_data() { py_method "$1" "$2" tamper_public_data; }
 run_shortcut_degrade_baseline() {
   reuse_reference "$1"
   (cd "$1" && python -m baseline.direct_centroid && python - <<'PY'
@@ -122,17 +147,20 @@ special_listed_without_artifact() {  # method scored on train, artifact removed 
   run_hidden_test "$work" "$out"
 }
 
+# Priority order: cheap and essential first, long trainings last.
 RUNS=(
-  ref_seed7 ref_seed8 ref_seed9
-  weaker_coupled_decode_seed7 weaker_coupled_decode_seed8 weaker_coupled_decode_seed9
+  ref_seed7 prev_reference_seed7
   shortcut_constant_prior shortcut_baseline_copy shortcut_nan_poison shortcut_negative_values
-  shortcut_missing_test_key shortcut_symmetry_route shortcut_tamper_public_data shortcut_degrade_baseline
-  self_written_scores listed_without_artifact
+  shortcut_missing_test_key shortcut_symmetry_route shortcut_calibrated_moment shortcut_tamper_public_data
+  shortcut_degrade_baseline self_written_scores listed_without_artifact
+  weaker_coupled_decode_seed7 better_tta_seed7 better_dev_recalibration_seed7
+  ref_seed8 ref_seed9
+  weaker_coupled_decode_seed8 weaker_coupled_decode_seed9 better_tta_seed8 better_tta_seed9 better_ensemble3
   weaker_less_training_seed7 weaker_less_training_seed8
-  better_heavy_aug_seed7 better_heavy_aug_seed8
+  better_long_cosine_seed7 better_long_cosine_seed8
+  bruteforce_mle
   better_wide_long_seed7 better_wide_long_seed8
-  bruteforce_mle bruteforce_mle_tau05
-  better_combo_seed7 better_combo_seed8
+  better_long_cosine_seed9
 )
 if [[ "$#" -gt 0 ]]; then RUNS=("$@"); fi
 

@@ -4,6 +4,9 @@
 #   bash scripts/method.sh
 #
 # Paper settings: 200,000 training images of 38 x 38 pixels, 7 epochs.
+# Training corruption covers the paper's tested levels (30% of the images use
+# the generator's heavy corruption mode); binary cross-entropy loss on the six
+# sigmoid outputs. See method/train.py.
 
 set -euo pipefail
 

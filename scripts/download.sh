@@ -13,7 +13,10 @@
 # Estimated disk usage after extraction: 0 GB
 #
 # No remote resources are required for this paper-specific environment.
-# The benchmark images are generated procedurally from tracked source code.
+# Training images are generated procedurally by data/two_source.py. The
+# evaluation input pools (data/dev_inputs.npz, data/test_inputs.npz) and the
+# dev labels are small, tracked in git, and rebuilt deterministically by
+# eval/train/make_inputs.py and the hidden test's own builder.
 
 set -e
 
