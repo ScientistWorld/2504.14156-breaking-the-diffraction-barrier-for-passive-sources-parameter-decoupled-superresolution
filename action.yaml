@@ -1,8 +1,6 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 1
-test: false
+action: done
 milestone: core_claim
-notes: "Final hardening check: retrain reference from final code (BCE loss, paper-range corruption), score train/test, then reference reruns, better/weaker variants, brute force and shortcuts through the hidden test (~3.5 h)."
+notes: "Hardened: private pooled hidden test, failures get worst values; reference retrained (BCE, paper-range corruption) beats the baseline on all 13 metrics (core F 0.772 vs 0.662); wide/long training scores higher (+0.06 proxy), weaker variants lower, every shortcut fails or scores below; see HARDENING.md."
