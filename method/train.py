@@ -1,17 +1,28 @@
 #!/usr/bin/env python3
+"""Train the physics-informed CNN (paper Methods 4.2) and write prediction artifacts.
+
+Training images come from the public generator (data/two_source.py) with all
+source parameters randomized (|gamma|, b, phi, separation, orientation,
+centroid shift, photon budget) and with background-brightening and photon-loss
+pixel corruption. The six sigmoid outputs are trained on the HG mode
+probabilities p_0..p_5 of Eq. 5 (through the transform in method/hg.py), and
+the separation is read out from the decoupled ratio p_2 / p_0 with Eq. 7.
+"""
+
 from __future__ import annotations
 
 import argparse
 import copy
 import json
+import time
 from pathlib import Path
 
 import numpy as np
 import torch
-from torch.utils.data import DataLoader, TensorDataset
 
-from data.eval_sets import EVAL_CONFIGS
-from data.two_source import make_dataset, separation_from_ratio_targets
+from data.inputs import load_inputs, save_predictions
+from data.two_source import make_dataset
+from method.hg import decode_separation, mode_probabilities, probabilities_to_targets
 from method.model import PhysicsInformedCNN
 
 
@@ -22,146 +33,139 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--epochs", type=int, default=7)
     p.add_argument("--batch-size", type=int, default=256)
     p.add_argument("--lr", type=float, default=1e-3)
-    p.add_argument("--primary-margin", type=float, default=0.0)
-    p.add_argument("--pixels", type=int, default=38)
     p.add_argument("--seed", type=int, default=7)
-    p.add_argument("--checkpoint", default="checkpoints/physics_cnn.pt")
-    p.add_argument("--predictions", default="checkpoints/physics_cnn_predictions.npz")
+    p.add_argument("--width", type=int, default=1, help="multiplies every layer's width")
+    p.add_argument("--cosine", action="store_true", help="cosine learning-rate decay")
+    p.add_argument("--heavy-fraction", type=float, default=0.0, help="share of training images with heavy corruption")
+    p.add_argument("--decoder", default="2,0", help="mode pair (m,n) for the Eq. 7 read-out")
+    p.add_argument("--checkpoint", default="checkpoints/physics_informed_cnn.pt")
+    p.add_argument("--predictions", default="checkpoints/physics_informed_cnn_predictions.npz")
     return p.parse_args()
+
+
+def parse_pair(text: str) -> tuple[int, int]:
+    m, n = (int(v) for v in text.split(","))
+    return m, n
+
+
+def build_training_set(args: argparse.Namespace) -> dict[str, np.ndarray]:
+    n_heavy = int(round(args.train_samples * args.heavy_fraction))
+    parts = [make_dataset(args.train_samples - n_heavy, seed=args.seed, corruption="standard", sources="full")]
+    if n_heavy > 0:
+        parts.append(make_dataset(n_heavy, seed=args.seed + 1000, corruption="heavy", sources="full"))
+    return {k: np.concatenate([d[k] for d in parts]) for k in parts[0]}
+
+
+def targets_for(data: dict[str, np.ndarray]) -> np.ndarray:
+    p = mode_probabilities(data["separation"], data["gamma_abs"], data["balance"], data["phase"])
+    return probabilities_to_targets(p)
+
+
+@torch.no_grad()
+def predict_modes(model: PhysicsInformedCNN, images: np.ndarray, device: torch.device, batch: int = 2048) -> np.ndarray:
+    model.eval()
+    out = []
+    for start in range(0, len(images), batch):
+        x = torch.from_numpy(np.ascontiguousarray(images[start : start + batch][:, None])).to(device)
+        out.append(model(x).float().cpu().numpy())
+    return np.concatenate(out, axis=0)
+
+
+def fidelity(pred: np.ndarray, true: np.ndarray) -> np.ndarray:
+    return 1.0 - np.abs(pred - true) / np.maximum(pred + true, 1e-8)
+
+
+def write_predictions(model: PhysicsInformedCNN, out_path: str, device: torch.device, decoder: tuple[int, int] = (2, 0)) -> None:
+    arrays = {}
+    for split in ("dev", "test"):
+        modes = predict_modes(model, load_inputs(split), device)
+        arrays[f"{split}_pred_s"] = decode_separation(modes, *decoder)
+        arrays[f"{split}_modes"] = modes.astype(np.float32)
+    save_predictions(
+        out_path,
+        arrays.pop("dev_pred_s"),
+        arrays.pop("test_pred_s"),
+        decoder=np.asarray(decoder),
+        **arrays,
+    )
+    print(f"wrote {out_path}", flush=True)
 
 
 def main() -> None:
     args = parse_args()
+    decoder = parse_pair(args.decoder)
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
+    torch.backends.cudnn.benchmark = False
+    torch.backends.cudnn.deterministic = True
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    train = make_dataset(args.train_samples, seed=args.seed, pixels=args.pixels, augment=True)
-    val = make_dataset(args.val_samples, seed=args.seed + 1, pixels=args.pixels, augment=False)
-    noise_val = make_dataset(
-        max(1000, args.val_samples // 2),
-        seed=args.seed + 2,
-        pixels=args.pixels,
-        gamma_mode="0.0",
-        balance_mode="1.0",
-        phase_mode="0.0",
-        orientation=False,
-        centroid_jitter=0.0,
-        separation_min=0.10,
-        separation_max=0.10,
-        augment=True,
-    )
-    train_ds = TensorDataset(
-        torch.from_numpy(train["images"][:, None, :, :]),
-        torch.from_numpy(train["ratio_targets"]),
-        torch.from_numpy(train["separation"]),
-    )
-    loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True, num_workers=2, pin_memory=torch.cuda.is_available())
+    t0 = time.time()
+    train = build_training_set(args)
+    val = make_dataset(args.val_samples, seed=args.seed + 1, corruption="standard", sources="full")
+    print(json.dumps({"data_seconds": round(time.time() - t0, 1), "train_images": int(len(train["images"]))}), flush=True)
 
-    model = PhysicsInformedCNN(pixels=args.pixels).to(device)
+    x_train = torch.from_numpy(train["images"][:, None]).to(device)
+    y_train = torch.from_numpy(targets_for(train)).to(device)
+    s_train = torch.from_numpy(train["separation"]).to(device)
+    n_train = x_train.shape[0]
+    del train
+
+    model = PhysicsInformedCNN(width=args.width).to(device)
     opt = torch.optim.Adam(model.parameters(), lr=args.lr)
+    steps_per_epoch = (n_train + args.batch_size - 1) // args.batch_size
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.epochs * steps_per_epoch) if args.cosine else None
+    gen = torch.Generator(device="cpu").manual_seed(args.seed)
+
     history = []
-    checkpoints: list[dict[str, object]] = []
+    best = {"metric": -float("inf"), "epoch": 0, "state": None}
     for epoch in range(args.epochs):
         model.train()
+        order = torch.randperm(n_train, generator=gen).to(device)
         total = 0.0
-        for xb, yb, sb in loader:
-            xb = xb.to(device)
-            yb = yb.to(device)
-            sb = sb.to(device)
+        for start in range(0, n_train, args.batch_size):
+            idx = order[start : start + args.batch_size]
+            xb, yb, sb = x_train[idx], y_train[idx], s_train[idx]
             pred = model(xb)
-            per_sample_loss = torch.nn.functional.smooth_l1_loss(pred[:, 1:], yb[:, 1:], reduction="none").mean(dim=1)
-            # The superresolution claim lives at sub-diffraction separations,
-            # so keep those examples visible in the six-ratio regression loss.
-            small_sep_weight = 1.0 + 2.0 * (1.0 - torch.clamp(sb / 0.5, min=0.0, max=1.0))
-            loss = (per_sample_loss * small_sep_weight).mean()
+            per_sample = torch.nn.functional.smooth_l1_loss(pred, yb, reduction="none").mean(dim=1)
+            # Keep sub-diffraction examples visible in the six-mode regression loss.
+            weight = 1.0 + 2.0 * (1.0 - torch.clamp(sb / 0.5, min=0.0, max=1.0))
+            loss = (per_sample * weight).mean()
             opt.zero_grad(set_to_none=True)
             loss.backward()
             opt.step()
-            total += loss.item() * xb.size(0)
-        val_metrics = evaluate_arrays(model, val, device, prefix="val")
-        val_metrics.update(evaluate_arrays(model, noise_val, device, prefix="noise_val"))
-        # Primary validation fidelity remains the production selector. A
-        # positive margin can be used for exploratory robustness sweeps, but
-        # the default preserves the paper's main full-uncertainty claim.
-        val_metrics["selection_metric"] = val_metrics["val_fidelity_s_ge_006"]
-        val_metrics["train_loss"] = total / len(train_ds)
-        val_metrics["epoch"] = epoch + 1
-        history.append(val_metrics)
-        print(json.dumps(val_metrics), flush=True)
-        checkpoints.append(
-            {
+            if sched is not None:
+                sched.step()
+            total += float(loss.detach()) * xb.shape[0]
+        s_val = val["separation"]
+        f_val = fidelity(decode_separation(predict_modes(model, val["images"], device), *decoder), s_val)
+        metrics = {
+            "epoch": epoch + 1,
+            "train_loss": total / n_train,
+            "val_mean_fidelity": float(f_val.mean()),
+            "val_fidelity_s_ge_006": float(f_val[s_val >= 0.06].mean()),
+            "val_low_s_fidelity": float(f_val[s_val < 0.1].mean()),
+            "seconds": round(time.time() - t0, 1),
+        }
+        history.append(metrics)
+        print(json.dumps(metrics), flush=True)
+        if metrics["val_fidelity_s_ge_006"] > best["metric"]:
+            best = {
+                "metric": metrics["val_fidelity_s_ge_006"],
                 "epoch": epoch + 1,
-                "metrics": val_metrics,
                 "state": copy.deepcopy({k: v.detach().cpu() for k, v in model.state_dict().items()}),
             }
-        )
 
-    best_epoch = 0
-    best_metric = -float("inf")
-    best_state: dict[str, torch.Tensor] | None = None
-    selection_reason = "no_checkpoint"
-    if checkpoints:
-        best_primary = max(float(item["metrics"]["val_fidelity_s_ge_006"]) for item in checkpoints)  # type: ignore[index]
-        threshold = best_primary - args.primary_margin
-        eligible = [item for item in checkpoints if float(item["metrics"]["val_fidelity_s_ge_006"]) >= threshold]  # type: ignore[index]
-        selected = max(eligible, key=lambda item: float(item["metrics"]["noise_val_fidelity_mean"]))  # type: ignore[index]
-        best_epoch = int(selected["epoch"])
-        best_metric = float(selected["metrics"]["val_fidelity_s_ge_006"])  # type: ignore[index]
-        best_state = selected["state"]  # type: ignore[assignment]
-        if args.primary_margin <= 0:
-            selection_reason = "best_primary_full_uncertainty"
-        else:
-            selection_reason = f"noise_best_within_{args.primary_margin:.3f}_primary_margin"
-
-    if best_state is not None:
-        model.load_state_dict(best_state)
-
+    if best["state"] is not None:
+        model.load_state_dict(best["state"])
     ckpt = Path(args.checkpoint)
     ckpt.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"model": model.state_dict(), "args": vars(args), "history": history, "best_epoch": best_epoch, "best_metric": best_metric, "selection_reason": selection_reason}, ckpt)
-    print(json.dumps({"selected_epoch": best_epoch, "selected_metric": best_metric, "selection_reason": selection_reason}), flush=True)
-    write_predictions(model, args.predictions, args.pixels, device)
-
-
-def evaluate_arrays(model: PhysicsInformedCNN, data: dict[str, np.ndarray], device: torch.device, prefix: str = "val") -> dict[str, float]:
-    model.eval()
-    preds = []
-    with torch.no_grad():
-        images = torch.from_numpy(data["images"][:, None, :, :])
-        for start in range(0, len(images), 512):
-            preds.append(model(images[start : start + 512].to(device)).cpu().numpy())
-    pred = np.concatenate(preds, axis=0)
-    s_pred = separation_from_ratio_targets(pred)
-    s_true = data["separation"]
-    fidelity = 1.0 - np.abs(s_pred - s_true) / np.maximum(s_pred + s_true, 1e-8)
-    return {
-        f"{prefix}_fidelity_mean": float(np.mean(fidelity)),
-        f"{prefix}_fidelity_s_ge_006": float(np.mean(fidelity[s_true >= 0.06])),
-        f"{prefix}_mae": float(np.mean(np.abs(s_pred - s_true))),
-        f"{prefix}_pred_s_mean": float(np.mean(s_pred)),
-        f"{prefix}_pred_s_min": float(np.min(s_pred)),
-        f"{prefix}_pred_s_max": float(np.max(s_pred)),
-    }
-
-
-def write_predictions(model: PhysicsInformedCNN, out_path: str, pixels: int, device: torch.device) -> None:
-    arrays = {}
-    model.eval()
-    for name, spec in EVAL_CONFIGS.items():
-        kwargs = dict(spec["kwargs"])
-        augment = bool(kwargs.pop("augment"))
-        data = make_dataset(int(spec["n"]), seed=int(spec["seed"]), pixels=pixels, augment=augment, **kwargs)
-        with torch.no_grad():
-            x = torch.from_numpy(data["images"][:, None, :, :]).to(device)
-            pred = []
-            for start in range(0, len(x), 512):
-                pred.append(model(x[start : start + 512]).cpu().numpy())
-        pred = np.concatenate(pred, axis=0)
-        arrays[f"{name}_pred_s"] = separation_from_ratio_targets(pred)
-        arrays[f"{name}_pred_modes"] = pred
-    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(out_path, **arrays)
+    torch.save(
+        {"model": model.state_dict(), "args": vars(args), "history": history, "best_epoch": best["epoch"], "best_metric": best["metric"]},
+        ckpt,
+    )
+    print(json.dumps({"selected_epoch": best["epoch"], "selected_val_fidelity_s_ge_006": best["metric"]}), flush=True)
+    write_predictions(model, args.predictions, device, decoder)
 
 
 if __name__ == "__main__":

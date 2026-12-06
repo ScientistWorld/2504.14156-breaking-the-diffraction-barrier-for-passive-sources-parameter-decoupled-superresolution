@@ -1,153 +1,237 @@
 #!/usr/bin/env python3
+"""Hidden-test evaluator.
+
+Scores `test_pred_s` from every prediction artifact `checkpoints/<method>_predictions.npz`
+against the test labels in eval/test/test_labels.npz, and writes
+scoring/scores_test.json. Every scored number is recomputed here from the raw
+per-image predictions.
+
+Rules:
+- Every artifact on disk is scored, and so is every method listed in
+  scoring/scores_train.json (a listed method without an artifact fails).
+- A run fails if its artifact is missing or unreadable, lacks `test_pred_s`,
+  has the wrong shape, or contains a non-finite or negative separation.
+  Predictions above 2 sigma are clipped to 2 sigma.
+- A run also fails if its headline fidelity on the full-uncertainty experiment
+  does not exceed the direct-imaging baseline's on the same images.
+- A failed run gets the worst value of every metric of every experiment.
+- The direct-imaging baseline row (`direct_centroid`) is computed from
+  predictions stored with the labels, not from any artifact on disk.
+"""
+
 from __future__ import annotations
 
 import argparse
 import json
-import zlib
+import math
 from pathlib import Path
 
 import numpy as np
 
-from data.eval_sets import labels_for_config
-
-
-EXPERIMENT_MAP = {
-    "full_parameter_uncertainty": "synthetic_full_parameter_uncertainty",
-    "ideal_source": "synthetic_ideal_source",
-    "noise_robust_s010": "synthetic_noise_robustness",
-}
-
-SPLIT_SEED = 250414156
 SLICE = "test"
+PRED_KEY = "test_pred_s"
+REPO = Path(__file__).resolve().parents[2]
+LABELS_PATH = Path(__file__).resolve().with_name("test_labels.npz")
+DEFAULT_SCORES = REPO / "scoring" / "scores_test.json"
+TRAIN_SCORES = REPO / "scoring" / "scores_train.json"
+CHECKPOINTS = REPO / "checkpoints"
+SUFFIX = "_predictions.npz"
+
+EXPERIMENTS = (
+    "synthetic_full_parameter_uncertainty",
+    "synthetic_ideal_source",
+    "synthetic_noise_robustness",
+)
+CORE = EXPERIMENTS[0]
+CORE_METRIC = "fidelity_s_ge_006"
+METRICS = {
+    "synthetic_full_parameter_uncertainty": (
+        "fidelity_s_ge_006",
+        "mean_fidelity",
+        "low_s_fidelity",
+        "worst_nuisance_quadrant_fidelity",
+        "p90_abs_error",
+    ),
+    "synthetic_ideal_source": ("mean_fidelity", "fidelity_s_ge_006", "low_s_fidelity", "p90_abs_error"),
+    "synthetic_noise_robustness": ("mean_fidelity", "fidelity_s_ge_006", "high_corruption_fidelity", "p90_abs_error"),
+}
+PRED_CLIP = 2.0  # sigma; also the worst possible |error| after clipping
+WORST = {"p90_abs_error": PRED_CLIP}  # every other metric is a fidelity in [0, 1]; worst is 0
+HEADLINE_S = 0.06
+LOW_S = 0.10
+HIGH_CORRUPTION = 1000
+GAMMA_SPLIT = 0.5  # median of U(0, 1)
+BALANCE_SPLIT = 0.525  # median of U(0.05, 1)
+BASELINE = "direct_centroid"
+
+
+def load_labels() -> dict[str, np.ndarray]:
+    with np.load(LABELS_PATH, allow_pickle=False) as d:
+        return {k: d[k] for k in d.files}
+
+
+def worst_scores() -> dict[str, dict[str, float]]:
+    return {exp: {m: float(WORST.get(m, 0.0)) for m in METRICS[exp]} for exp in EXPERIMENTS}
+
+
+def check_predictions(pred: object, n: int) -> tuple[np.ndarray | None, str]:
+    arr = np.asarray(pred)
+    if arr.dtype.kind not in "biuf":
+        return None, f"non-numeric dtype {arr.dtype}"
+    if arr.shape != (n,):
+        return None, f"shape {arr.shape}, expected ({n},)"
+    arr = arr.astype(np.float64)
+    if not np.all(np.isfinite(arr)):
+        return None, f"{int((~np.isfinite(arr)).sum())} non-finite predictions"
+    if np.any(arr < 0.0):
+        return None, f"{int((arr < 0).sum())} negative separations"
+    return np.minimum(arr, PRED_CLIP), "ok"
 
 
 def fidelity(pred: np.ndarray, true: np.ndarray) -> np.ndarray:
-    return 1.0 - np.abs(pred - true) / np.maximum(pred + true, 1e-8)
+    return 1.0 - np.abs(pred - true) / (pred + true)
 
 
-def fidelity_summary(
-    pred: np.ndarray,
-    labels: dict[str, np.ndarray],
-    include_low_s: bool,
-    include_nuisance_quadrants: bool,
-) -> dict[str, float]:
-    true = labels["true_s"]
-    f = fidelity(pred, true)
-    abs_error = np.abs(pred - true)
-    mask006 = true >= 0.06
-    low_mask = true < 0.06
-
-    summary = {
-        "mean_fidelity": float(np.mean(f)),
-        "fidelity_s_ge_006": float(np.mean(f[mask006])) if np.any(mask006) else float(np.mean(f)),
-        "p90_abs_error": float(np.quantile(abs_error, 0.90)),
-    }
-
-    if include_low_s:
-        summary["low_s_fidelity"] = (
-            float(np.mean(f[low_mask])) if np.any(low_mask) else float(np.mean(f))
-        )
-
-    if include_nuisance_quadrants:
-        gamma = labels["gamma_abs"]
-        balance = labels["balance"]
-        gamma_hi = gamma >= np.median(gamma)
-        balance_hi = balance >= np.median(balance)
-        quadrant_scores = []
-        for g_state in (False, True):
-            for b_state in (False, True):
-                mask = (gamma_hi == g_state) & (balance_hi == b_state)
-                if np.any(mask):
-                    quadrant_scores.append(float(np.mean(f[mask])))
-        summary["worst_nuisance_quadrant_fidelity"] = float(min(quadrant_scores))
-
-    return summary
+def mean_or_worst(values: np.ndarray) -> float:
+    return float(np.mean(values)) if values.size else 0.0
 
 
-def split_indices(config_name: str, n_items: int) -> np.ndarray:
-    stable_offset = zlib.crc32(config_name.encode("utf-8"))
-    rng = np.random.default_rng(SPLIT_SEED + stable_offset)
-    permuted = rng.permutation(n_items)
-    return np.sort(permuted[n_items // 2 :])
-
-
-def score_file(path: Path) -> dict[str, dict[str, float]]:
-    data = np.load(path)
+def experiment_metrics(pred: np.ndarray, labels: dict[str, np.ndarray]) -> dict[str, dict[str, float]]:
     out: dict[str, dict[str, float]] = {}
-    for prefix, exp_name in EXPERIMENT_MAP.items():
-        labels_all = labels_for_config(prefix)
-        true_all = labels_all["true_s"]
-        pred_key = f"{prefix}_pred_s"
-        if pred_key not in data:
-            raise KeyError(f"{path} is missing required prediction array {pred_key!r}")
-        pred_all = np.asarray(data[pred_key], dtype=np.float32)
-        if len(pred_all) != len(true_all):
-            raise ValueError(
-                f"{path}:{pred_key} has {len(pred_all)} predictions, expected {len(true_all)}"
-            )
-
-        idx = split_indices(prefix, len(true_all))
-        labels = {name: np.asarray(value)[idx] for name, value in labels_all.items()}
-        pred = np.clip(pred_all[idx], 0.0, 2.0)
-        out[exp_name] = fidelity_summary(
-            pred,
-            labels,
-            include_low_s=(prefix != "noise_robust_s010"),
-            include_nuisance_quadrants=(prefix == "full_parameter_uncertainty"),
-        )
+    for code, exp in enumerate(EXPERIMENTS):
+        sel = labels["experiment"] == code
+        s = labels["separation"][sel]
+        p = pred[sel]
+        f = fidelity(p, s)
+        m: dict[str, float] = {
+            "mean_fidelity": mean_or_worst(f),
+            "fidelity_s_ge_006": mean_or_worst(f[s >= HEADLINE_S]),
+            "p90_abs_error": float(np.quantile(np.abs(p - s), 0.90)),
+        }
+        if "low_s_fidelity" in METRICS[exp]:
+            m["low_s_fidelity"] = mean_or_worst(f[s < LOW_S])
+        if "worst_nuisance_quadrant_fidelity" in METRICS[exp]:
+            g_hi = labels["gamma_abs"][sel] >= GAMMA_SPLIT
+            b_hi = labels["balance"][sel] >= BALANCE_SPLIT
+            quads = [mean_or_worst(f[(g_hi == gs) & (b_hi == bs)]) for gs in (False, True) for bs in (False, True)]
+            m["worst_nuisance_quadrant_fidelity"] = float(min(quads))
+        if "high_corruption_fidelity" in METRICS[exp]:
+            level = labels["n_bright"][sel] + labels["n_dim"][sel]
+            m["high_corruption_fidelity"] = mean_or_worst(f[level >= HIGH_CORRUPTION])
+        out[exp] = {k: m[k] for k in METRICS[exp]}
     return out
 
 
-def update_manifest(manifest_path: Path, method_name: str, predictions: Path, scores: Path) -> None:
-    manifest: dict[str, object] = {"slice": SLICE, "methods": {}}
-    if manifest_path.exists():
+def all_finite(scores: dict[str, dict[str, float]]) -> bool:
+    return all(math.isfinite(v) for exp in scores.values() for v in exp.values())
+
+
+def score_array(pred: object, labels: dict[str, np.ndarray], floor: float | None) -> tuple[dict[str, dict[str, float]], str]:
+    arr, reason = check_predictions(pred, len(labels["separation"]))
+    if arr is None:
+        return worst_scores(), f"failed: {reason}"
+    scores = experiment_metrics(arr, labels)
+    if not all_finite(scores):
+        return worst_scores(), "failed: non-finite metric"
+    if floor is not None and not scores[CORE][CORE_METRIC] > floor:
+        return worst_scores(), (
+            f"failed: {CORE}.{CORE_METRIC}={scores[CORE][CORE_METRIC]:.4f} does not exceed the "
+            f"direct-imaging baseline ({floor:.4f})"
+        )
+    return scores, "ok"
+
+
+def score_artifact(path: Path | None, labels: dict[str, np.ndarray], floor: float) -> tuple[dict[str, dict[str, float]], str]:
+    if path is None or not path.is_file():
+        return worst_scores(), "failed: no prediction artifact"
+    try:
+        with np.load(path, allow_pickle=False) as data:
+            if PRED_KEY not in data.files:
+                return worst_scores(), f"failed: artifact has no {PRED_KEY!r}"
+            pred = data[PRED_KEY]
+    except Exception as exc:  # unreadable or malformed artifact
+        return worst_scores(), f"failed: cannot read artifact ({type(exc).__name__}: {exc})"
+    return score_array(pred, labels, floor)
+
+
+def baseline_scores(labels: dict[str, np.ndarray]) -> tuple[dict[str, dict[str, float]], float]:
+    scores, reason = score_array(labels["direct_centroid_pred_s"], labels, floor=None)
+    if reason != "ok":
+        raise RuntimeError(f"stored baseline predictions are invalid: {reason}")
+    return scores, scores[CORE][CORE_METRIC]
+
+
+def train_listed_methods() -> list[str]:
+    """Method names the train slice reported; each must also be scored here."""
+    try:
+        doc = json.loads(TRAIN_SCORES.read_text())
+        names = {
+            str(m)
+            for exp in doc.get("experiments", {}).values()
+            if isinstance(exp, dict)
+            for m in (exp.get("results") or {})
+        }
+    except (OSError, ValueError, AttributeError, TypeError):
+        return []
+    return sorted(n for n in names if n and not n.startswith("_") and "/" not in n)
+
+
+def discover(extra_names: list[str]) -> dict[str, Path | None]:
+    methods: dict[str, Path | None] = {}
+    if CHECKPOINTS.is_dir():
+        for f in sorted(CHECKPOINTS.glob(f"*{SUFFIX}")):
+            methods[f.name[: -len(SUFFIX)]] = f
+    for name in extra_names:
+        methods.setdefault(name, None)
+    methods.pop(BASELINE, None)
+    return methods
+
+
+def write_scores(path: Path, results: dict[str, dict[str, dict[str, float]]], status: dict[str, str], merge: bool) -> None:
+    doc: dict = {"experiments": {}}
+    if merge and path.is_file():
         try:
-            existing = json.loads(manifest_path.read_text())
-            if isinstance(existing, dict):
-                manifest.update(existing)
-        except json.JSONDecodeError:
+            old = json.loads(path.read_text())
+            if isinstance(old, dict) and isinstance(old.get("experiments"), dict):
+                doc = old
+        except (OSError, json.JSONDecodeError):
             pass
-    manifest["slice"] = SLICE
-    methods = manifest.setdefault("methods", {})
-    if not isinstance(methods, dict):
-        methods = {}
-        manifest["methods"] = methods
-    methods[method_name] = {
-        "predictions": str(predictions),
-        "scores": str(scores),
-        "slice": SLICE,
-    }
-    manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+    doc.setdefault("experiments", {})
+    for method, per_exp in results.items():
+        for exp, metrics in per_exp.items():
+            doc["experiments"].setdefault(exp, {}).setdefault("results", {})[method] = metrics
+    st = doc.get("_status") if isinstance(doc.get("_status"), dict) else {}
+    st.update(status)
+    doc["_status"] = st
+    doc["_slice"] = SLICE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(doc, indent=2, sort_keys=True, allow_nan=False) + "\n")
+    tmp.replace(path)
 
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("--method-name", required=True)
-    p.add_argument("--predictions", required=True)
-    p.add_argument("--scores", default="scoring/scores_test.json")
-    p.add_argument("--manifest", default="scoring/eval_test_manifest.json")
+    p.add_argument("--method-name", default=None, help="score one method (default: every artifact on disk)")
+    p.add_argument("--predictions", default=None)
+    p.add_argument("--scores", default=str(DEFAULT_SCORES))
     args = p.parse_args()
 
-    prediction_path = Path(args.predictions)
-    score_path = Path(args.scores)
-    method_scores = score_file(prediction_path)
-
-    scores = {"experiments": {}}
-    if score_path.exists():
-        try:
-            scores = json.loads(score_path.read_text())
-        except json.JSONDecodeError:
-            scores = {"experiments": {}}
-    scores.setdefault("experiments", {})
-    for exp_name, metrics in method_scores.items():
-        scores["experiments"].setdefault(exp_name, {}).setdefault("results", {})
-        scores["experiments"][exp_name]["results"][args.method_name] = metrics
-    score_path.parent.mkdir(parents=True, exist_ok=True)
-    score_path.write_text(json.dumps(scores, indent=2, sort_keys=True) + "\n")
-    update_manifest(Path(args.manifest), args.method_name, prediction_path, score_path)
-
-    print(json.dumps({"slice": SLICE, "method": args.method_name, "scores": method_scores}, indent=2, sort_keys=True))
+    labels = load_labels()
+    base, floor = baseline_scores(labels)
+    results = {BASELINE: base}
+    status = {BASELINE: "ok (computed by the evaluator)"}
+    if args.method_name:
+        if args.method_name == BASELINE:
+            raise SystemExit(f"{BASELINE!r} is reserved for the evaluator's own baseline row")
+        path = Path(args.predictions) if args.predictions else CHECKPOINTS / f"{args.method_name}{SUFFIX}"
+        methods = {args.method_name: path}
+    else:
+        methods = discover(train_listed_methods())
+    for name, path in methods.items():
+        results[name], status[name] = score_artifact(path, labels, floor)
+    write_scores(Path(args.scores), results, status, merge=bool(args.method_name))
+    print(json.dumps({"slice": SLICE, "status": status, "results": results}, indent=2, sort_keys=True))
 
 
 if __name__ == "__main__":

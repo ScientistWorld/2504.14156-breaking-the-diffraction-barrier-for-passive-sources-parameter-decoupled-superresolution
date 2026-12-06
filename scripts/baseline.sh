@@ -1,23 +1,17 @@
 #!/bin/bash
-# Run a baseline method from the paper.
+# Direct-imaging baseline (second moments of the intensity; no training).
 #
-# Baselines are simple reference methods the paper compares against. 
-# Implement this only if applicable, i.e. the paper has baselines.
-# You do not need to implement all baselines to begin — 
-# just enough to validate that the evaluation pipeline works 
-# and provide a reference point. You can decide to expand more baselines later.
-# Each baseline must be actually run and scored through evaluate.sh
-# so the numbers are verified, not self-reported.
-# You can decide what this baseline script should do yourself.
+#   bash scripts/baseline.sh
 #
-# Usage:
-#   bash scripts/baseline.sh <name>
+# Writes checkpoints/direct_centroid_predictions.npz for reference. The
+# evaluators score their own stored copy of this baseline as the row
+# `direct_centroid` (that name is reserved), so every evaluate_*.sh run
+# reports it.
 
-set -e
+set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$REPO_ROOT"
 
 python -m baseline.direct_centroid --predictions checkpoints/direct_centroid_predictions.npz
-bash scripts/evaluate.sh direct_centroid checkpoints/direct_centroid_predictions.npz scoring/baseline_scores.json

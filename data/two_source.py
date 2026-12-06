@@ -1,25 +1,35 @@
 """Physics image generator for passive two-point-source superresolution.
 
-This is the public generator used to make training data. The evaluators keep
+This is the public generator for making training data. The evaluators keep
 their own private copies (eval/train/generator.py and the hidden test's copy),
 so editing this file does not change what is scored.
 
 Source model (paper Methods 4.1, Eq. 3). Two Gaussian amplitude PSFs h(x -+ s/2)
 are displaced by +-s/2 along an orientation angle, where h^2 is a Gaussian of
-width sigma. The source probabilities are p_+ = b and p_- = 1 (balance b in
-(0, 1]), and the coherence is gamma = |gamma| exp(i phi). The direct-imaging
-intensity is
+width sigma (= 1, all lengths are in units of sigma). The source probabilities
+are p_+ = b and p_- = 1 (balance b in (0, 1]), and the coherence is
+gamma = |gamma| exp(i phi). The direct-imaging intensity is
 
     I(x) = b h_+(x)^2 + h_-(x)^2 + 2 |gamma| sqrt(b) cos(phi) h_+(x) h_-(x).
 
-Camera model (paper Sec. 2.1.2):
-- Images are 38 x 38 pixels over [-3 sigma, 3 sigma], kept on a 0..255 scale.
-- Each image is recorded with Poisson photon noise. The peak photon count is
-  drawn per image and is not reported to the method.
-- Source-independent pixel corruption is then applied on the 0..255 scale, as
-  in the paper:
-  - background brightening adds U(10, 50) to randomly chosen pixels;
-  - photon loss subtracts U(10, 50) from randomly chosen pixels, floored at 0.
+Source populations (`sources=`):
+- "full":  |gamma| ~ U(0, 1), b ~ U(0.05, 1), phi ~ U(0, 2 pi)  (all unknown);
+- "ideal": |gamma| = 0, b = 1, phi = 0                         (paper Fig. 2a).
+In both, the separation is s ~ U(0.02, 1.0), the orientation is uniform in
+[0, pi) and the centroid is misaligned by U(-0.075, 0.075) sigma per axis.
+
+Camera model (paper Sec. 2.1.2, plus photon statistics):
+- Images are 38 x 38 pixels over [-3 sigma, 3 sigma], on a 0..255 scale.
+- Each image is recorded with Poisson photon noise. The expected photon count
+  at the brightest pixel is log-uniform in [1e3, 1e4], drawn per image and not
+  reported to the method.
+- Source-independent pixel corruption is then applied on the 0..255 scale:
+  background brightening adds U(10, 50) to randomly chosen pixels; photon loss
+  subtracts U(10, 50) from randomly chosen pixels, floored at 0.
+  * "standard": 0..800 brightened and 0..600 dimmed pixels per image;
+  * "heavy":    one corruption type per image, at 200, 400, ..., 1400 pixels
+                (paper Fig. 2e-h);
+  * "none":     no corruption.
 - The image is rescaled to a maximum of 255 and quantized to 8 bits.
 
 `make_dataset` returns images as float32 in [0, 1] (the 8-bit value / 255)
@@ -37,23 +47,27 @@ S_MIN = 0.02  # separations are drawn uniformly in [S_MIN, S_MAX] (units of sigm
 S_MAX = 1.0
 BALANCE_MIN = 0.05
 CENTROID_JITTER = 0.075  # centroid misalignment, uniform in +-0.075 sigma per axis
-LOG10_PHOTONS = (4.0, 6.0)  # peak photon count is log-uniform in [1e4, 1e6]
+LOG10_PHOTONS = (3.0, 4.0)  # peak photon count is log-uniform in [1e3, 1e4]
 CORRUPTION_RANGE = (10.0, 50.0)  # per-pixel brightening / loss on the 0..255 scale
-STANDARD_MAX_BRIGHT = 800  # "standard": 0..800 brightened and 0..600 dimmed pixels
+STANDARD_MAX_BRIGHT = 800
 STANDARD_MAX_DIM = 600
-HEAVY_LEVELS = (200, 400, 600, 800, 1000, 1200, 1400)  # "heavy": one corruption type at one level
+HEAVY_LEVELS = (200, 400, 600, 800, 1000, 1200, 1400)
 CORRUPTION_MODES = ("standard", "heavy", "none")
+SOURCE_MODES = ("full", "ideal")
 _CHUNK = 2048  # fixed so that the random stream does not depend on caller settings
 
 
 def sample_source_params(
     rng: np.random.Generator,
     n: int,
+    sources: str = "full",
     s_min: float = S_MIN,
     s_max: float = S_MAX,
 ) -> dict[str, np.ndarray]:
-    """Draw separation, nuisance source parameters, misalignment and photon budget."""
-    return {
+    """Draw separation, source nuisance parameters, misalignment and photon budget."""
+    if sources not in SOURCE_MODES:
+        raise ValueError(f"unknown source mode {sources!r}; expected one of {SOURCE_MODES}")
+    params = {
         "separation": rng.uniform(s_min, s_max, size=n),
         "gamma_abs": rng.uniform(0.0, 1.0, size=n),
         "balance": rng.uniform(BALANCE_MIN, 1.0, size=n),
@@ -63,6 +77,11 @@ def sample_source_params(
         "dy": rng.uniform(-CENTROID_JITTER, CENTROID_JITTER, size=n),
         "photons": np.power(10.0, rng.uniform(LOG10_PHOTONS[0], LOG10_PHOTONS[1], size=n)),
     }
+    if sources == "ideal":
+        params["gamma_abs"] = np.zeros(n)
+        params["balance"] = np.ones(n)
+        params["phase"] = np.zeros(n)
+    return params
 
 
 def sample_corruption(rng: np.random.Generator, n: int, mode: str = "standard") -> dict[str, np.ndarray]:
@@ -80,7 +99,7 @@ def sample_corruption(rng: np.random.Generator, n: int, mode: str = "standard") 
         n_dim = np.zeros(n, dtype=np.int64)
     else:
         raise ValueError(f"unknown corruption mode {mode!r}; expected one of {CORRUPTION_MODES}")
-    return {"n_bright": n_bright.astype(np.int64), "n_dim": n_dim.astype(np.int64)}
+    return {"n_bright": np.asarray(n_bright, dtype=np.int64), "n_dim": np.asarray(n_dim, dtype=np.int64)}
 
 
 def pixel_grid(pixels: int = PIXELS, extent: float = EXTENT) -> tuple[np.ndarray, np.ndarray]:
@@ -110,7 +129,8 @@ def render_intensity(params: dict[str, np.ndarray], pixels: int = PIXELS) -> np.
     k = 2.0 * np.sqrt(b) * g * np.cos(phi)
     image = b * amp_plus**2 + amp_minus**2 + k * amp_plus * amp_minus
     image = np.clip(image, 0.0, None)
-    return image / image.max(axis=(1, 2), keepdims=True)
+    peak = np.maximum(image.max(axis=(1, 2), keepdims=True), 1e-300)
+    return image / peak
 
 
 def record(
@@ -149,13 +169,14 @@ def make_dataset(
     n: int,
     seed: int,
     corruption: str = "standard",
+    sources: str = "full",
     s_min: float = S_MIN,
     s_max: float = S_MAX,
     pixels: int = PIXELS,
 ) -> dict[str, np.ndarray]:
-    """Generate n labelled images. Deterministic given (n, seed, corruption, s_min, s_max, pixels)."""
+    """Generate n labelled images. Deterministic given all arguments."""
     rng = np.random.default_rng(seed)
-    params = sample_source_params(rng, n, s_min=s_min, s_max=s_max)
+    params = sample_source_params(rng, n, sources=sources, s_min=s_min, s_max=s_max)
     corr = sample_corruption(rng, n, corruption)
     images = np.empty((n, pixels, pixels), dtype=np.float32)
     for start in range(0, n, _CHUNK):
@@ -165,11 +186,7 @@ def make_dataset(
         images[sl] = raw.astype(np.float32) / 255.0
     out: dict[str, np.ndarray] = {"images": images}
     for name, value in params.items():
-        out[name] = value.astype(np.float32)
+        out[name] = np.asarray(value, dtype=np.float32)
     out["n_bright"] = corr["n_bright"].astype(np.int32)
     out["n_dim"] = corr["n_dim"].astype(np.int32)
     return out
-
-
-def save_npz(path: str, data: dict[str, np.ndarray]) -> None:
-    np.savez_compressed(path, **data)

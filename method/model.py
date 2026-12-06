@@ -5,32 +5,35 @@ from torch import nn
 
 
 class PhysicsInformedCNN(nn.Module):
-    """CNN with average pooling and six sigmoid HG-ratio outputs."""
+    """Convolutional layers with average pooling and six sigmoid HG-mode outputs (paper Fig. 1b).
 
-    def __init__(self, pixels: int = 38, modes: int = 6):
+    The number of filters grows through the convolutional stack; down-sampling
+    uses average pooling (paper Methods 4.2). `width` scales every layer.
+    """
+
+    def __init__(self, pixels: int = 38, modes: int = 6, width: int = 1):
         super().__init__()
+        c1, c2, c3, hidden = 16 * width, 32 * width, 64 * width, 128 * width
         self.features = nn.Sequential(
-            nn.Conv2d(1, 16, kernel_size=3, padding=1),
+            nn.Conv2d(1, c1, kernel_size=3, padding=1),
             nn.ReLU(inplace=True),
             nn.AvgPool2d(2),
-            nn.Conv2d(16, 32, kernel_size=3, padding=1),
+            nn.Conv2d(c1, c2, kernel_size=3, padding=1),
             nn.ReLU(inplace=True),
             nn.AvgPool2d(2),
-            nn.Conv2d(32, 64, kernel_size=3, padding=1),
+            nn.Conv2d(c2, c3, kernel_size=3, padding=1),
             nn.ReLU(inplace=True),
             nn.AvgPool2d(2),
         )
         with torch.no_grad():
-            dummy = torch.zeros(1, 1, pixels, pixels)
-            flat = self.features(dummy).numel()
+            flat = self.features(torch.zeros(1, 1, pixels, pixels)).numel()
         self.head = nn.Sequential(
             nn.Flatten(),
-            nn.Linear(flat, 128),
+            nn.Linear(flat, hidden),
             nn.ReLU(inplace=True),
-            nn.Linear(128, modes),
+            nn.Linear(hidden, modes),
             nn.Sigmoid(),
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.head(self.features(x))
-

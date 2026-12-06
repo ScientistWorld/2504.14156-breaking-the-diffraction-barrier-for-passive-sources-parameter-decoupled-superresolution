@@ -1,48 +1,51 @@
 #!/usr/bin/env python3
+"""Direct-imaging baseline: separation from the second moments of the intensity.
+
+For two incoherent, equally bright Gaussian sources the intensity covariance
+has eigenvalues sigma^2 + s^2/4 and sigma^2, so s = 2 sqrt(lambda_max -
+lambda_min). The estimate is coupled to coherence, balance and phase, which
+change the second moments; it needs no training.
+
+The evaluators score their own stored copy of this baseline (row
+`direct_centroid`); this script writes the same estimates as an artifact for
+reference.
+"""
+
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
 
 import numpy as np
 
-from data.eval_sets import EVAL_CONFIGS
-from data.two_source import make_dataset
+from data.inputs import load_inputs, save_predictions
+from data.two_source import EXTENT
 
 
-def estimate_second_moment(images: np.ndarray, extent: float = 3.0) -> np.ndarray:
-    pixels = images.shape[-1]
-    axis = np.linspace(-extent, extent, pixels, dtype=np.float32)
+def estimate_second_moment(images: np.ndarray, extent: float = EXTENT) -> np.ndarray:
+    n, pixels = images.shape[0], images.shape[-1]
+    axis = np.linspace(-extent, extent, pixels)
     yy, xx = np.meshgrid(axis, axis, indexing="ij")
-    coords = np.stack([xx.reshape(-1), yy.reshape(-1)], axis=1)
-    preds = []
-    for image in images:
-        w = np.maximum(image.reshape(-1), 0)
-        wsum = float(w.sum()) + 1e-8
-        mean = (coords * w[:, None]).sum(axis=0) / wsum
-        centered = coords - mean[None, :]
-        cov = (centered[:, :, None] * centered[:, None, :] * w[:, None, None]).sum(axis=0) / wsum
-        eig = np.linalg.eigvalsh(cov)
-        # Calibrated for the synthetic Gaussian PSF. This baseline is intentionally
-        # direct-imaging only and remains coupled to nuisance parameters.
-        sep = 2.0 * np.sqrt(max(float(eig[-1] - eig[0]), 0.0))
-        preds.append(sep)
-    return np.asarray(preds, dtype=np.float32)
+    x, y = xx.reshape(-1), yy.reshape(-1)
+    w = np.clip(images.reshape(n, -1).astype(np.float64), 0.0, None)
+    total = np.maximum(w.sum(axis=1), 1e-12)
+    mx = (w * x).sum(axis=1) / total
+    my = (w * y).sum(axis=1) / total
+    cxx = (w * x * x).sum(axis=1) / total - mx * mx
+    cyy = (w * y * y).sum(axis=1) / total - my * my
+    cxy = (w * x * y).sum(axis=1) / total - mx * my
+    spread = np.sqrt((cxx - cyy) ** 2 + 4.0 * cxy * cxy)  # lambda_max - lambda_min
+    return (2.0 * np.sqrt(np.maximum(spread, 0.0))).astype(np.float32)
 
 
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--predictions", default="checkpoints/direct_centroid_predictions.npz")
-    p.add_argument("--pixels", type=int, default=38)
     args = p.parse_args()
-    arrays = {}
-    for name, spec in EVAL_CONFIGS.items():
-        kwargs = dict(spec["kwargs"])
-        augment = bool(kwargs.pop("augment"))
-        data = make_dataset(int(spec["n"]), seed=int(spec["seed"]), pixels=args.pixels, **kwargs, augment=augment)
-        arrays[f"{name}_pred_s"] = estimate_second_moment(data["images"])
-    Path(args.predictions).parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(args.predictions, **arrays)
+    save_predictions(
+        args.predictions,
+        estimate_second_moment(load_inputs("dev")),
+        estimate_second_moment(load_inputs("test")),
+    )
     print(f"wrote {args.predictions}")
 
 

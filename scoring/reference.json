@@ -1,120 +1,128 @@
 {
   "experiments": {
     "synthetic_full_parameter_uncertainty": {
-      "description": "Computer-generated two-source images with unknown separation, coherence, balance, and phase; central robustness result from Figure 2(d).",
+      "description": "Computer-generated two-source images with separation, coherence, balance, phase, orientation, centroid shift and photon budget all unknown and random, plus standard background-brightening and photon-loss corruption (paper Fig. 2d). Separations U(0.02, 1.0) sigma. 6,000 of the 12,000 hidden-test images (3,000 of the 6,000 dev images); membership is not revealed to methods.",
       "weight": 0.5,
       "primary_metric": "fidelity_s_ge_006",
       "metrics": {
-        "mean_fidelity": {
-          "higher_is_better": true,
-          "coefficient": 0.4,
-          "description": "Average normalized separation fidelity over the slice."
-        },
         "fidelity_s_ge_006": {
           "higher_is_better": true,
           "coefficient": 1.0,
-          "description": "Headline fidelity on separations at or above the 0.06 sigma superresolution threshold."
+          "description": "Mean normalized separation fidelity F = 1 - |s_est - s_true| / (s_est + s_true) over images with s_true >= 0.06 sigma (the paper's headline threshold)."
+        },
+        "mean_fidelity": {
+          "higher_is_better": true,
+          "coefficient": 0.4,
+          "description": "Mean fidelity over all images of the experiment."
         },
         "low_s_fidelity": {
           "higher_is_better": true,
           "coefficient": 0.4,
-          "description": "Fidelity below 0.06 sigma, catching methods that only tune the headline threshold region."
+          "description": "Mean fidelity over images with s_true < 0.1 sigma (deep sub-diffraction)."
         },
         "worst_nuisance_quadrant_fidelity": {
           "higher_is_better": true,
           "coefficient": 0.6,
-          "description": "Worst fidelity across coherence and brightness-balance quadrants, probing robustness to nuisance variation."
+          "description": "Lowest mean fidelity across the four coherence x balance quadrants (|gamma| split at 0.5, b split at 0.525): robustness of the estimate to the unknown source parameters, the constraint the paper's claim is about."
         },
         "p90_abs_error": {
           "higher_is_better": false,
           "coefficient": -0.3,
-          "description": "Ninetieth-percentile absolute separation error, penalizing tail failures hidden by mean fidelity."
+          "description": "90th-percentile absolute separation error in sigma; tail failures hidden by mean fidelity."
         }
       },
       "results": {
         "direct_centroid": {
-          "type": "baseline",
-          "mean_fidelity": 0.6738766431808472,
-          "fidelity_s_ge_006": 0.7162765860557556
+          "type": "baseline"
         },
         "physics_informed_cnn": {
           "type": "proposed",
-          "mean_fidelity": 0.82,
           "fidelity_s_ge_006": 0.82
         }
+      },
+      "_paper_reported": {
+        "fidelity_s_ge_006": 0.82,
+        "note": "Paper Fig. 2d: per-separation-bin fidelity above 0.82 for every s >= 0.06 sigma under full source-parameter uncertainty, on noise-free synthetic images without photon noise. This gym adds Poisson photon noise and 8-bit quantization and reports the mean over the s >= 0.06 sigma images, so the paper's number is a lower-bound statement on a different statistic, not a target. The paper reports no numeric direct-imaging baseline."
       }
     },
     "synthetic_ideal_source": {
-      "description": "Computer-generated images with only separation unknown and idealized source parameters, corresponding to Figure 2(a).",
-      "weight": 0.25,
+      "description": "Images of ideal sources (|gamma| = 0, b = 1, phi = 0; paper Fig. 2a) recorded with the same random orientation, centroid shift, photon budget and standard corruption as the full-uncertainty experiment, so they cannot be told apart by acquisition conditions. 3,000 hidden-test images (1,500 dev).",
+      "weight": 0.2,
       "primary_metric": "mean_fidelity",
       "metrics": {
         "mean_fidelity": {
           "higher_is_better": true,
           "coefficient": 1.0,
-          "description": "Average normalized separation fidelity over the ideal-source slice."
+          "description": "Mean fidelity over the ideal-source images."
         },
         "fidelity_s_ge_006": {
           "higher_is_better": true,
           "coefficient": 0.5,
-          "description": "Fidelity on separations at or above 0.06 sigma under ideal source parameters."
+          "description": "Mean fidelity over ideal-source images with s_true >= 0.06 sigma."
         },
         "low_s_fidelity": {
           "higher_is_better": true,
           "coefficient": 0.4,
-          "description": "Fidelity below 0.06 sigma under ideal source parameters."
+          "description": "Mean fidelity over ideal-source images with s_true < 0.1 sigma."
         },
         "p90_abs_error": {
           "higher_is_better": false,
           "coefficient": -0.3,
-          "description": "Ninetieth-percentile absolute separation error under ideal source parameters."
+          "description": "90th-percentile absolute separation error on ideal-source images."
         }
       },
       "results": {
         "direct_centroid": {
-          "type": "baseline",
-          "mean_fidelity": 0.9699385762214661,
-          "fidelity_s_ge_006": 0.9699225425720215
+          "type": "baseline"
         },
         "physics_informed_cnn": {
           "type": "proposed",
-          "mean_fidelity": 0.90,
-          "fidelity_s_ge_006": 0.90
+          "mean_fidelity": 0.9
         }
+      },
+      "_paper_reported": {
+        "mean_fidelity": 0.9,
+        "note": "Paper Fig. 2a: fidelity about 0.9 at s = 0.02 sigma and close to 1 above, for a model trained and tested with only s unknown, axis-aligned, without corruption or photon noise. Here the method does not know which images are ideal and the images carry camera effects, so the number is not on this gym's scale."
       }
     },
     "synthetic_noise_robustness": {
-      "description": "Computer-generated images at s=0.1 sigma with source-independent luminosity noise and photon loss, corresponding to Figure 2(e,g).",
-      "weight": 0.25,
+      "description": "Full source-parameter uncertainty (as in the first experiment) under heavy source-independent corruption: each image has one corruption type, background brightening or photon loss, at 200, 400, ..., 1400 of its 1,444 pixels (paper Fig. 2e-h levels). Separations U(0.02, 1.0) sigma. 3,000 hidden-test images (1,500 dev).",
+      "weight": 0.3,
       "primary_metric": "mean_fidelity",
       "metrics": {
         "mean_fidelity": {
           "higher_is_better": true,
           "coefficient": 1.0,
-          "description": "Average normalized separation fidelity at fixed 0.1 sigma with source-independent corruption."
+          "description": "Mean fidelity over the heavily corrupted images."
         },
         "fidelity_s_ge_006": {
           "higher_is_better": true,
           "coefficient": 0.5,
-          "description": "Threshold-region fidelity for the fixed 0.1 sigma robustness setting."
+          "description": "Mean fidelity over heavily corrupted images with s_true >= 0.06 sigma."
+        },
+        "high_corruption_fidelity": {
+          "higher_is_better": true,
+          "coefficient": 0.5,
+          "description": "Mean fidelity over images with 1,000 or more corrupted pixels."
         },
         "p90_abs_error": {
           "higher_is_better": false,
           "coefficient": -0.3,
-          "description": "Ninetieth-percentile absolute separation error under source-independent corruption."
+          "description": "90th-percentile absolute separation error under heavy corruption."
         }
       },
       "results": {
         "direct_centroid": {
-          "type": "baseline",
-          "mean_fidelity": 0.41655027866363525,
-          "fidelity_s_ge_006": 0.41655027866363525
+          "type": "baseline"
         },
         "physics_informed_cnn": {
           "type": "proposed",
-          "mean_fidelity": 0.90,
-          "fidelity_s_ge_006": 0.90
+          "mean_fidelity": 0.9
         }
+      },
+      "_paper_reported": {
+        "mean_fidelity": 0.9,
+        "note": "Paper Fig. 2e-h: at s = 0.1 sigma, fidelity about 0.9 up to 800 brightened or 600 dimmed pixels (about 0.6 and 0.83 at 1400); at s = 0.5 sigma, about 0.87-1.0 up to 1400 pixels. Those are ideal sources at two fixed separations without photon noise; this experiment varies the separation and all source parameters, so the number is not on this gym's scale."
       }
     }
   }
