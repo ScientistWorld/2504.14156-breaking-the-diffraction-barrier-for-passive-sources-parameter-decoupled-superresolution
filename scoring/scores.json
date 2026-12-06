@@ -1,32 +1,57 @@
 {
+  "_slice": "train",
+  "_status": {
+    "direct_centroid": "ok (computed by the evaluator)",
+    "physics_informed_cnn": "failed: synthetic_full_parameter_uncertainty.fidelity_s_ge_006=0.5990 does not exceed the direct-imaging baseline (0.7909)"
+  },
   "experiments": {
     "synthetic_full_parameter_uncertainty": {
       "results": {
+        "direct_centroid": {
+          "fidelity_s_ge_006": 0.7908810359416338,
+          "low_s_fidelity": 0.2591900975667787,
+          "mean_fidelity": 0.7647193481680611,
+          "p90_abs_error": 0.4022270433733585,
+          "worst_nuisance_quadrant_fidelity": 0.7426967399927061
+        },
         "physics_informed_cnn": {
-          "fidelity_s_ge_006": 0.8161328434944153,
-          "low_s_fidelity": 0.3037854731082916,
-          "mean_fidelity": 0.7749741077423096,
-          "p90_abs_error": 0.19267122447490692,
-          "worst_nuisance_quadrant_fidelity": 0.7514957189559937
+          "fidelity_s_ge_006": 0.0,
+          "low_s_fidelity": 0.0,
+          "mean_fidelity": 0.0,
+          "p90_abs_error": 2.0,
+          "worst_nuisance_quadrant_fidelity": 0.0
         }
       }
     },
     "synthetic_ideal_source": {
       "results": {
+        "direct_centroid": {
+          "fidelity_s_ge_006": 0.8290100750714795,
+          "low_s_fidelity": 0.25507233658375666,
+          "mean_fidelity": 0.796439414247522,
+          "p90_abs_error": 0.35026673766001054
+        },
         "physics_informed_cnn": {
-          "fidelity_s_ge_006": 0.8095061182975769,
-          "low_s_fidelity": 0.3152056336402893,
-          "mean_fidelity": 0.7712801694869995,
-          "p90_abs_error": 0.1818593442440033
+          "fidelity_s_ge_006": 0.0,
+          "low_s_fidelity": 0.0,
+          "mean_fidelity": 0.0,
+          "p90_abs_error": 2.0
         }
       }
     },
     "synthetic_noise_robustness": {
       "results": {
+        "direct_centroid": {
+          "fidelity_s_ge_006": 0.8078925226420566,
+          "high_corruption_fidelity": 0.7892694428833227,
+          "mean_fidelity": 0.7882781159868261,
+          "p90_abs_error": 0.3572872664641064
+        },
         "physics_informed_cnn": {
-          "fidelity_s_ge_006": 0.6463204622268677,
-          "mean_fidelity": 0.6463204622268677,
-          "p90_abs_error": 0.14953291416168213
+          "fidelity_s_ge_006": 0.0,
+          "high_corruption_fidelity": 0.0,
+          "mean_fidelity": 0.0,
+          "p90_abs_error": 2.0
         }
       }
     }

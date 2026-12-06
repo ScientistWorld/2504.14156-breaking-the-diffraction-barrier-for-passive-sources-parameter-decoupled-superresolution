@@ -1,8 +1,5 @@
-# Once you set action to 'submit' or 'done', STOP immediately.
-# Do NOT sleep, poll, or wait for jobs. The system reads this file
-# only after your turn ends.
-action: pending
+action: submit
 gpus: 0
-test: false
+test: true
 milestone: core_claim
-notes: ""
+notes: "SMOKE pipeline check of the hardened gym on CPU: builds dev/test input pools, tiny reference training, train/test scoring, every hardening check at toy scale. Scores are meaningless; checks for crashes only."
