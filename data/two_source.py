@@ -1,227 +1,174 @@
-"""Physics data generator for passive two-point-source superresolution."""
+"""Physics image generator for passive two-point-source superresolution.
+
+This is the public generator used to make training data. The evaluators keep
+their own private copies (eval/train/generator.py and the hidden test's copy),
+so editing this file does not change what is scored.
+
+Source model (paper Methods 4.1, Eq. 3). Two Gaussian amplitude PSFs h(x -+ s/2)
+are displaced by +-s/2 along an orientation angle, where h^2 is a Gaussian of
+width sigma. The source probabilities are p_+ = b and p_- = 1 (balance b in
+(0, 1]), and the coherence is gamma = |gamma| exp(i phi). The direct-imaging
+intensity is
+
+    I(x) = b h_+(x)^2 + h_-(x)^2 + 2 |gamma| sqrt(b) cos(phi) h_+(x) h_-(x).
+
+Camera model (paper Sec. 2.1.2):
+- Images are 38 x 38 pixels over [-3 sigma, 3 sigma], kept on a 0..255 scale.
+- Each image is recorded with Poisson photon noise. The peak photon count is
+  drawn per image and is not reported to the method.
+- Source-independent pixel corruption is then applied on the 0..255 scale, as
+  in the paper:
+  - background brightening adds U(10, 50) to randomly chosen pixels;
+  - photon loss subtracts U(10, 50) from randomly chosen pixels, floored at 0.
+- The image is rescaled to a maximum of 255 and quantized to 8 bits.
+
+`make_dataset` returns images as float32 in [0, 1] (the 8-bit value / 255)
+together with every generating parameter.
+"""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Iterable
-
 import numpy as np
 
-
-@dataclass(frozen=True)
-class SourceParams:
-    separation: float
-    gamma_abs: float
-    balance: float
-    phase: float
-    angle: float
-    dx: float
-    dy: float
-
-
-def hg_eta(separation: np.ndarray, modes: int = 6, sigma: float = 1.0) -> np.ndarray:
-    """Return eta_q(s)=exp(-Q) Q^q/q! for q=0..modes-1 from Eq. 6."""
-    s = np.asarray(separation, dtype=np.float64)
-    q_value = (s * s) / (16.0 * sigma * sigma)
-    out = []
-    factorial = 1.0
-    for q in range(modes):
-        if q > 0:
-            factorial *= q
-        out.append(np.exp(-q_value) * np.power(q_value, q) / factorial)
-    return np.stack(out, axis=-1).astype(np.float32)
+PIXELS = 38
+EXTENT = 3.0  # field of view is [-EXTENT, EXTENT] in units of sigma
+SIGMA = 1.0
+S_MIN = 0.02  # separations are drawn uniformly in [S_MIN, S_MAX] (units of sigma)
+S_MAX = 1.0
+BALANCE_MIN = 0.05
+CENTROID_JITTER = 0.075  # centroid misalignment, uniform in +-0.075 sigma per axis
+LOG10_PHOTONS = (4.0, 6.0)  # peak photon count is log-uniform in [1e4, 1e6]
+CORRUPTION_RANGE = (10.0, 50.0)  # per-pixel brightening / loss on the 0..255 scale
+STANDARD_MAX_BRIGHT = 800  # "standard": 0..800 brightened and 0..600 dimmed pixels
+STANDARD_MAX_DIM = 600
+HEAVY_LEVELS = (200, 400, 600, 800, 1000, 1200, 1400)  # "heavy": one corruption type at one level
+CORRUPTION_MODES = ("standard", "heavy", "none")
+_CHUNK = 2048  # fixed so that the random stream does not depend on caller settings
 
 
-def ratio_targets(
-    separation: np.ndarray,
-    modes: int = 6,
-    sigma: float = 1.0,
-    max_separation: float = 0.50,
-) -> np.ndarray:
-    """Return six sigmoid-friendly targets from valid HG mode ratios.
-
-    Eq. 6 decouples nuisance parameters only for even/even or odd/odd mode
-    ratios.  The head keeps six outputs as described in the paper, but every
-    supervised non-constant channel is now derived from a same-parity pair:
-    channel 2 is the primary r_20 ratio used by Eq. 7, channels 4 and 5 use
-    r_40 and r_51, and channels 1/3 use odd-mode ratios r_31 and r_53.
-
-    Raw sub-diffraction ratios are extremely small (r_20 scales as s^4), so
-    each ratio is converted to the normalized separation implied by Eq. 7:
-    (r_mn / r_mn(max_s)) ** [1 / (2 * (m - n))].  This preserves the paper's
-    parameter-decoupled computation while giving the sigmoid outputs a stable
-    [0, 1] target.
-    """
-    s = np.asarray(separation, dtype=np.float32)
-    eta = hg_eta(s, modes=max(6, modes), sigma=sigma)
-    eta_max = hg_eta(np.asarray([max_separation], dtype=np.float32), modes=max(6, modes), sigma=sigma)[0]
-
-    def transformed_same_parity_ratio(m: int, n: int) -> np.ndarray:
-        raw_ratio = eta[..., m] / np.maximum(eta[..., n], 1e-30)
-        max_ratio = float(eta_max[m] / max(eta_max[n], 1e-30))
-        normalized_ratio = np.clip(raw_ratio / max(max_ratio, 1e-30), 0.0, 1.0)
-        return np.power(normalized_ratio, 1.0 / (2.0 * (m - n))).astype(np.float32)
-
-    targets = np.zeros(s.shape + (modes,), dtype=np.float32)
-    targets[..., 0] = 1.0
-    if modes > 1:
-        targets[..., 1] = transformed_same_parity_ratio(3, 1)
-    if modes > 2:
-        targets[..., 2] = transformed_same_parity_ratio(2, 0)
-    if modes > 3:
-        targets[..., 3] = transformed_same_parity_ratio(5, 3)
-    if modes > 4:
-        targets[..., 4] = transformed_same_parity_ratio(4, 0)
-    if modes > 5:
-        targets[..., 5] = transformed_same_parity_ratio(5, 1)
-    return np.clip(targets, 0.0, 1.0).astype(np.float32)
-
-
-def separation_from_ratio_targets(
-    pred: np.ndarray,
-    sigma: float = 1.0,
-    mode: int | None = None,
-    max_separation: float = 0.50,
-) -> np.ndarray:
-    pred = np.asarray(pred, dtype=np.float32)
-    if mode is None:
-        # All non-constant channels are invertible transforms of valid same-parity
-        # HG ratios.  Use a robust aggregate of the six-mode head at inference
-        # rather than trusting a single noisy ratio estimate.
-        transformed = np.median(np.clip(pred[..., 1:], 0.0, 1.0), axis=-1)
-    else:
-        transformed = np.clip(pred[..., mode], 0.0, 1.0)
-    q_max = (max_separation * max_separation) / (16.0 * sigma * sigma)
-    # Channel 2 is the transformed same-parity ratio r_20/r_20(max_s).
-    # Undo the target transform, then apply Eq. 7: r_20 = Q^2/2 and
-    # s = 4 sigma (2 r_20)^(1/4).
-    r20_max = (q_max * q_max) / 2.0
-    r20 = np.power(transformed, 4.0) * r20_max
-    return (4.0 * sigma * np.power(2.0 * r20, 0.25)).astype(np.float32)
-
-
-def sample_params(
+def sample_source_params(
     rng: np.random.Generator,
     n: int,
-    separation_min: float = 0.02,
-    separation_max: float = 0.50,
-    gamma_mode: str = "random",
-    balance_mode: str = "random",
-    phase_mode: str = "random",
-    orientation: bool = True,
-    centroid_jitter: float = 0.075,
-) -> list[SourceParams]:
-    separations = rng.uniform(separation_min, separation_max, size=n)
-    gammas = rng.uniform(0.0, 1.0, size=n) if gamma_mode == "random" else np.full(n, float(gamma_mode))
-    balances = rng.uniform(0.05, 1.0, size=n) if balance_mode == "random" else np.full(n, float(balance_mode))
-    phases = rng.uniform(0.0, 2.0 * np.pi, size=n) if phase_mode == "random" else np.full(n, float(phase_mode))
-    angles = rng.uniform(0.0, np.pi, size=n) if orientation else np.zeros(n)
-    max_shift = centroid_jitter
-    dxs = rng.uniform(-max_shift, max_shift, size=n)
-    dys = rng.uniform(-max_shift, max_shift, size=n)
-    return [
-        SourceParams(float(separations[i]), float(gammas[i]), float(balances[i]), float(phases[i]), float(angles[i]), float(dxs[i]), float(dys[i]))
-        for i in range(n)
-    ]
+    s_min: float = S_MIN,
+    s_max: float = S_MAX,
+) -> dict[str, np.ndarray]:
+    """Draw separation, nuisance source parameters, misalignment and photon budget."""
+    return {
+        "separation": rng.uniform(s_min, s_max, size=n),
+        "gamma_abs": rng.uniform(0.0, 1.0, size=n),
+        "balance": rng.uniform(BALANCE_MIN, 1.0, size=n),
+        "phase": rng.uniform(0.0, 2.0 * np.pi, size=n),
+        "angle": rng.uniform(0.0, np.pi, size=n),
+        "dx": rng.uniform(-CENTROID_JITTER, CENTROID_JITTER, size=n),
+        "dy": rng.uniform(-CENTROID_JITTER, CENTROID_JITTER, size=n),
+        "photons": np.power(10.0, rng.uniform(LOG10_PHOTONS[0], LOG10_PHOTONS[1], size=n)),
+    }
 
 
-def render_image(
-    params: SourceParams,
-    pixels: int = 38,
-    sigma: float = 1.0,
-    extent: float = 3.0,
-    noise_pixels: int = 0,
-    loss_pixels: int = 0,
-    rng: np.random.Generator | None = None,
-) -> np.ndarray:
-    """Render Tr[rho] for two shifted Gaussian amplitude PSFs on a 2-D grid."""
-    rng = np.random.default_rng() if rng is None else rng
-    axis = np.linspace(-extent, extent, pixels, dtype=np.float32)
+def sample_corruption(rng: np.random.Generator, n: int, mode: str = "standard") -> dict[str, np.ndarray]:
+    """Number of brightened and dimmed pixels per image."""
+    if mode == "standard":
+        n_bright = rng.integers(0, STANDARD_MAX_BRIGHT + 1, size=n)
+        n_dim = rng.integers(0, STANDARD_MAX_DIM + 1, size=n)
+    elif mode == "heavy":
+        kind = rng.integers(0, 2, size=n)  # 0: background brightening, 1: photon loss
+        level = np.asarray(HEAVY_LEVELS)[rng.integers(0, len(HEAVY_LEVELS), size=n)]
+        n_bright = np.where(kind == 0, level, 0)
+        n_dim = np.where(kind == 1, level, 0)
+    elif mode == "none":
+        n_bright = np.zeros(n, dtype=np.int64)
+        n_dim = np.zeros(n, dtype=np.int64)
+    else:
+        raise ValueError(f"unknown corruption mode {mode!r}; expected one of {CORRUPTION_MODES}")
+    return {"n_bright": n_bright.astype(np.int64), "n_dim": n_dim.astype(np.int64)}
+
+
+def pixel_grid(pixels: int = PIXELS, extent: float = EXTENT) -> tuple[np.ndarray, np.ndarray]:
+    axis = np.linspace(-extent, extent, pixels)
     yy, xx = np.meshgrid(axis, axis, indexing="ij")
-    xx = xx - params.dx
-    yy = yy - params.dy
-    ux = np.cos(params.angle)
-    uy = np.sin(params.angle)
-    x_parallel = ux * xx + uy * yy
-    x_perp = -uy * xx + ux * yy
-    half = params.separation / 2.0
+    return yy, xx
 
-    amp_plus = gaussian_amplitude(x_parallel + half, x_perp, sigma)
-    amp_minus = gaussian_amplitude(x_parallel - half, x_perp, sigma)
-    p_minus = 1.0
-    p_plus = params.balance
-    k = 2.0 * np.sqrt(p_plus * p_minus) * params.gamma_abs * np.cos(params.phase)
-    image = p_plus * amp_plus * amp_plus + p_minus * amp_minus * amp_minus + k * amp_plus * amp_minus
+
+def render_intensity(params: dict[str, np.ndarray], pixels: int = PIXELS) -> np.ndarray:
+    """Noise-free Tr[rho] images, each normalized to a peak of 1. Shape (n, pixels, pixels)."""
+    yy, xx = pixel_grid(pixels)
+
+    def col(name: str) -> np.ndarray:
+        return np.asarray(params[name], dtype=np.float64)[:, None, None]
+
+    s, b, g, phi = col("separation"), col("balance"), col("gamma_abs"), col("phase")
+    angle, dx, dy = col("angle"), col("dx"), col("dy")
+    x = xx[None] - dx
+    y = yy[None] - dy
+    ca, sa = np.cos(angle), np.sin(angle)
+    x_par = ca * x + sa * y
+    x_perp = -sa * x + ca * y
+    half = s / 2.0
+    four_var = 4.0 * SIGMA * SIGMA
+    amp_plus = np.exp(-((x_par + half) ** 2 + x_perp**2) / four_var)
+    amp_minus = np.exp(-((x_par - half) ** 2 + x_perp**2) / four_var)
+    k = 2.0 * np.sqrt(b) * g * np.cos(phi)
+    image = b * amp_plus**2 + amp_minus**2 + k * amp_plus * amp_minus
     image = np.clip(image, 0.0, None)
-    if image.max() > 0:
-        image = 255.0 * image / image.max()
-
-    flat = image.reshape(-1)
-    total = flat.size
-    if noise_pixels > 0:
-        idx = rng.choice(total, size=min(noise_pixels, total), replace=False)
-        flat[idx] += rng.uniform(10.0, 50.0, size=idx.size)
-    if loss_pixels > 0:
-        idx = rng.choice(total, size=min(loss_pixels, total), replace=False)
-        flat[idx] -= rng.uniform(10.0, 50.0, size=idx.size)
-    image = np.clip(flat.reshape(pixels, pixels), 0.0, None)
-    if image.max() > 0:
-        image = 255.0 * image / image.max()
-    return (image / 255.0).astype(np.float32)
+    return image / image.max(axis=(1, 2), keepdims=True)
 
 
-def gaussian_amplitude(x: np.ndarray, y: np.ndarray, sigma: float) -> np.ndarray:
-    # The paper defines h^2 as a Gaussian with variance sigma^2.
-    return np.exp(-(x * x + y * y) / (4.0 * sigma * sigma)).astype(np.float32)
+def record(
+    intensity: np.ndarray,
+    photons: np.ndarray,
+    n_bright: np.ndarray,
+    n_dim: np.ndarray,
+    rng: np.random.Generator,
+) -> np.ndarray:
+    """Camera: Poisson photon noise, pixel corruption on the 0..255 scale, 8-bit output."""
+    counts = rng.poisson(np.asarray(photons, dtype=np.float64)[:, None, None] * intensity).astype(np.float64)
+    n_img, pixels, _ = counts.shape
+    n_px = pixels * pixels
+    lo, hi = CORRUPTION_RANGE
+    out = np.empty((n_img, pixels, pixels), dtype=np.uint8)
+    for i in range(n_img):
+        img = counts[i].reshape(-1)
+        img = 255.0 * img / max(float(img.max()), 1.0)
+        nb = int(n_bright[i])
+        nd = int(n_dim[i])
+        if nb > 0:
+            idx = rng.choice(n_px, size=min(nb, n_px), replace=False)
+            img[idx] += rng.uniform(lo, hi, size=idx.size)
+        if nd > 0:
+            idx = rng.choice(n_px, size=min(nd, n_px), replace=False)
+            img[idx] -= rng.uniform(lo, hi, size=idx.size)
+        img = np.clip(img, 0.0, None)
+        peak = float(img.max())
+        if peak > 0.0:
+            img = 255.0 * img / peak
+        out[i] = np.rint(img).reshape(pixels, pixels).astype(np.uint8)
+    return out
 
 
 def make_dataset(
     n: int,
     seed: int,
-    pixels: int = 38,
-    separation_min: float = 0.02,
-    separation_max: float = 0.50,
-    gamma_mode: str = "random",
-    balance_mode: str = "random",
-    phase_mode: str = "random",
-    orientation: bool = True,
-    centroid_jitter: float = 0.075,
-    augment: bool = True,
+    corruption: str = "standard",
+    s_min: float = S_MIN,
+    s_max: float = S_MAX,
+    pixels: int = PIXELS,
 ) -> dict[str, np.ndarray]:
+    """Generate n labelled images. Deterministic given (n, seed, corruption, s_min, s_max, pixels)."""
     rng = np.random.default_rng(seed)
-    params = sample_params(
-        rng,
-        n,
-        separation_min=separation_min,
-        separation_max=separation_max,
-        gamma_mode=gamma_mode,
-        balance_mode=balance_mode,
-        phase_mode=phase_mode,
-        orientation=orientation,
-        centroid_jitter=centroid_jitter,
-    )
+    params = sample_source_params(rng, n, s_min=s_min, s_max=s_max)
+    corr = sample_corruption(rng, n, corruption)
     images = np.empty((n, pixels, pixels), dtype=np.float32)
-    separations = np.empty(n, dtype=np.float32)
-    gammas = np.empty(n, dtype=np.float32)
-    balances = np.empty(n, dtype=np.float32)
-    phases = np.empty(n, dtype=np.float32)
-    for i, p in enumerate(params):
-        noisy = int(rng.integers(0, 801)) if augment else 0
-        lossy = int(rng.integers(0, 601)) if augment else 0
-        images[i] = render_image(p, pixels=pixels, noise_pixels=noisy, loss_pixels=lossy, rng=rng)
-        separations[i] = p.separation
-        gammas[i] = p.gamma_abs
-        balances[i] = p.balance
-        phases[i] = p.phase
-    return {
-        "images": images,
-        "separation": separations,
-        "gamma_abs": gammas,
-        "balance": balances,
-        "phase": phases,
-        "ratio_targets": ratio_targets(separations),
-        "hg_eta": hg_eta(separations),
-    }
+    for start in range(0, n, _CHUNK):
+        sl = slice(start, min(n, start + _CHUNK))
+        chunk = {name: value[sl] for name, value in params.items()}
+        raw = record(render_intensity(chunk, pixels), chunk["photons"], corr["n_bright"][sl], corr["n_dim"][sl], rng)
+        images[sl] = raw.astype(np.float32) / 255.0
+    out: dict[str, np.ndarray] = {"images": images}
+    for name, value in params.items():
+        out[name] = value.astype(np.float32)
+    out["n_bright"] = corr["n_bright"].astype(np.int32)
+    out["n_dim"] = corr["n_dim"].astype(np.int32)
+    return out
 
 
 def save_npz(path: str, data: dict[str, np.ndarray]) -> None:
