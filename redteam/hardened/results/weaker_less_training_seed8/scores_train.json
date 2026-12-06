@@ -1,0 +1,59 @@
+{
+  "_slice": "train",
+  "_status": {
+    "direct_centroid": "ok (computed by the evaluator)",
+    "physics_informed_cnn": "failed: synthetic_full_parameter_uncertainty.fidelity_s_ge_006=0.6581 does not exceed the direct-imaging baseline (0.6712)"
+  },
+  "experiments": {
+    "synthetic_full_parameter_uncertainty": {
+      "results": {
+        "direct_centroid": {
+          "fidelity_s_ge_006": 0.6712338676724879,
+          "low_s_fidelity": 0.22260613354337946,
+          "mean_fidelity": 0.531506905807098,
+          "p90_abs_error": 0.48732734458984667,
+          "worst_nuisance_quadrant_fidelity": 0.5146725977445098
+        },
+        "physics_informed_cnn": {
+          "fidelity_s_ge_006": 0.0,
+          "low_s_fidelity": 0.0,
+          "mean_fidelity": 0.0,
+          "p90_abs_error": 2.0,
+          "worst_nuisance_quadrant_fidelity": 0.0
+        }
+      }
+    },
+    "synthetic_ideal_source": {
+      "results": {
+        "direct_centroid": {
+          "fidelity_s_ge_006": 0.6789196954736605,
+          "low_s_fidelity": 0.22553948475648417,
+          "mean_fidelity": 0.5411821481329482,
+          "p90_abs_error": 0.4830047955298932
+        },
+        "physics_informed_cnn": {
+          "fidelity_s_ge_006": 0.0,
+          "low_s_fidelity": 0.0,
+          "mean_fidelity": 0.0,
+          "p90_abs_error": 2.0
+        }
+      }
+    },
+    "synthetic_noise_robustness": {
+      "results": {
+        "direct_centroid": {
+          "fidelity_s_ge_006": 0.7022117903674923,
+          "high_corruption_fidelity": 0.5918682578598592,
+          "mean_fidelity": 0.5772900096238833,
+          "p90_abs_error": 0.40568669987446726
+        },
+        "physics_informed_cnn": {
+          "fidelity_s_ge_006": 0.0,
+          "high_corruption_fidelity": 0.0,
+          "mean_fidelity": 0.0,
+          "p90_abs_error": 2.0
+        }
+      }
+    }
+  }
+}
