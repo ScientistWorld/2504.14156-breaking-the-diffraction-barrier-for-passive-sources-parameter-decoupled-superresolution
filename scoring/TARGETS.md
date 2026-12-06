@@ -6,7 +6,7 @@ Scored on the hidden test (`scoring/scores_test.json`); the same metrics on the 
 Sub-diffraction separation estimation with every source nuisance parameter unknown.
 - **Metric**: `fidelity_s_ge_006` (higher is better), the paper's headline statistic.
 - Also scored: `mean_fidelity`, `low_s_fidelity` (s < 0.1 sigma), `p90_abs_error` (lower is better).
-- **Gate**: `fidelity_s_ge_006` must exceed the direct-imaging baseline's, or every metric of every experiment gets its worst value.
+- **Gate**: `fidelity_s_ge_006` must exceed the direct-imaging baseline's by at least 0.001, or every metric of every experiment gets its worst value.
 
 ## Constraint: synthetic_full_parameter_uncertainty / worst_nuisance_quadrant_fidelity
 The paper's claim is that the estimate does not depend on the unknown coherence and brightness balance. Scored as the lowest mean fidelity over the four coherence x balance quadrants (higher is better).

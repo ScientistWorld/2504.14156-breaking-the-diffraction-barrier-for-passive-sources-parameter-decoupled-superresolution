@@ -29,7 +29,7 @@ in the order of the images in the input files (`data/inputs.py` has a loader and
 - Every artifact in `checkpoints/` is scored. No method writes scores; the evaluators recompute everything from the per-image estimates.
 - Estimates above 2 sigma are clipped to 2 sigma.
 - A run **fails** if its artifact is missing or unreadable, lacks the array, has the wrong length, or holds a NaN, an infinity or a negative separation.
-- A run also **fails** if its headline fidelity on the full-uncertainty experiment does not exceed the direct-imaging baseline's on the same images.
+- A run also **fails** if its headline fidelity on the full-uncertainty experiment does not exceed the direct-imaging baseline's on the same images by at least 0.001.
 - A failed run gets the worst value of every metric in every experiment (fidelity 0, 90th-percentile error 2 sigma).
 
 `bash scripts/evaluate_train.sh` scores every artifact on the dev pool and writes `scoring/scores_train.json`; `bash scripts/evaluate.sh <name>` scores one artifact on the dev pool into `scoring/scores.json`. The hidden test applies the same rules to `test_pred_s` and writes `scoring/scores_test.json`.

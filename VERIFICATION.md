@@ -1,5 +1,7 @@
 # Verification Report
 
+> Historical (iteration 9). The scores below predate the iteration-11 hardening, which rebuilt the test (photon noise, pooled hidden test) and retrained the reference; current numbers and evidence are in `HARDENING.md`.
+
 ## Initial Assessment
 The workspace claimed `core_claim`. During verification I found an unrun, stale follow-up change that had diverged the code and milestone bookkeeping from the already validated score artifacts; I reverted that change and rechecked the restored reproduction. After restoration, the claimed milestone is justified: `scores.json` reports `fidelity_s_ge_006 = 0.8161` on the full source-parameter uncertainty benchmark, close to the paper's reported 0.82 and above the direct-imaging baseline.
 

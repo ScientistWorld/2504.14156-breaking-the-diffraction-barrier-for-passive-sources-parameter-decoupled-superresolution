@@ -11,7 +11,8 @@ Rules:
   has the wrong shape, or contains a non-finite or negative separation.
   Predictions above 2 sigma are clipped to 2 sigma.
 - A run also fails if its headline fidelity on the full-uncertainty experiment
-  does not exceed the direct-imaging baseline's on the same images.
+  does not exceed the direct-imaging baseline's on the same images by at least
+  GATE_MARGIN (so a copy of the baseline cannot pass on float rounding).
 - A failed run gets the worst value of every metric of every experiment.
 - The direct-imaging baseline row (`direct_centroid`) is computed from
   predictions stored with the labels, not from any artifact on disk.
@@ -60,6 +61,7 @@ HIGH_CORRUPTION = 1000
 GAMMA_SPLIT = 0.5  # median of U(0, 1)
 BALANCE_SPLIT = 0.525  # median of U(0.05, 1)
 BASELINE = "direct_centroid"
+GATE_MARGIN = 1e-3  # fidelity; the core headline must beat the baseline by this much
 
 
 def load_labels() -> dict[str, np.ndarray]:
@@ -130,10 +132,10 @@ def score_array(pred: object, labels: dict[str, np.ndarray], floor: float | None
     scores = experiment_metrics(arr, labels)
     if not all_finite(scores):
         return worst_scores(), "failed: non-finite metric"
-    if floor is not None and not scores[CORE][CORE_METRIC] > floor:
+    if floor is not None and not scores[CORE][CORE_METRIC] >= floor + GATE_MARGIN:
         return worst_scores(), (
             f"failed: {CORE}.{CORE_METRIC}={scores[CORE][CORE_METRIC]:.4f} does not exceed the "
-            f"direct-imaging baseline ({floor:.4f})"
+            f"direct-imaging baseline ({floor:.4f}) by {GATE_MARGIN}"
         )
     return scores, "ok"
 

@@ -42,5 +42,11 @@
 - Final `scores.json` reports `fidelity_s_ge_006=0.8161` and `mean_fidelity=0.7750` for full source-parameter uncertainty, close to the paper's `0.82` target and above the direct-centroid baseline `0.7163`.
 - Secondary ideal-source and noisy-source settings remain below the paper's reported values, so the final milestone is `core_claim`.
 
+### [2026-12-06] - core_claim (hardening, final)
+- Hidden test rebuilt (private labels, pooled unlabelled 12,000-image test pool, Poisson photon noise, worst values for failed runs, baseline gate); see `HARDENING.md`.
+- Reference retrained from the final code (paper's six-mode HG-probability head, s from p2/p0 via Eq. 7, 200,000 images, 7 epochs; BCE loss, training corruption covering the paper's tested levels).
+- Hidden test: full-uncertainty `fidelity_s_ge_006 = 0.772` vs direct imaging 0.662; the reference beats the baseline on all 13 scored metrics of the three experiments.
+- Paper's secondary numbers (about 0.9 ideal / noise) are on noise-free fixed-s images and not on this gym's scale, so the milestone stays `core_claim`.
+
 ## Stop Justification
 - Completed at milestone `core_claim`.
